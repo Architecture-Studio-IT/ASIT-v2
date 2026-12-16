@@ -1,0 +1,1669 @@
+# Backlog ASIT-v2 jusqu'à la version bêta-test (ticket #6, agent A5, 2026-12-16).
+#
+# Source de vérité du découpage : jalons, F-ids, épics, stories. Vue lisible : BACKLOG_BETA.md ;
+# répartition pour A6 : LOTS_A6.md. Décisions : DEC-0033 (jalons), DEC-0034 (périmètre et reports),
+# DEC-0035 (format et contrôle), DEC-0036 (check requis), DEC-0037 (signature desktop).
+#
+# Contrôle : python3 scripts/backlog/validate_backlog.py docs/backlog/BACKLOG_BETA.yaml
+#   (option --summary : couverture, chemin critique, répartition).
+#
+# Règles (vérifiées par le script) :
+# - clés stables : US-NNN, EPNN, MN, FNN ; une clé n'est jamais réutilisée (clés abandonnées → `retired`) ;
+# - size XS | S | M seulement (une story L/XL se redécoupe) ; priority P0 | P1 | P2 ; type story | task ;
+# - depends_on : clés existantes, sans cycle ; une dépendance n'est jamais d'un jalon plus tardif ni
+#   d'une priorité plus basse que la story qui en dépend ;
+# - features d'une story ⊆ features de son épic ; chaque feature d'un épic est couverte par une de ses stories ;
+# - chaque F-id « indispensable » est couvert ; « souhaitable » couvert ou `deferred_by` ; « apres » a `deferred_by` ;
+# - champs facultatifs : `areas` (labels area:* de DEC-0008), `issue` (ticket GitHub déjà existant, à ne pas
+#   recréer par A7) ;
+# - detail : `todo`, un texte, un objet, ou un chemin `docs/backlog/...md` qui doit exister.
+
+milestones:
+  - key: M1
+    title: "M1 Fondations"
+    due: 2027-01-10
+    description: "Socle applicatif, design system et coquilles, comptes, projets, pilote PostgreSQL."
+  - key: M2
+    title: "M2 Cœur fonctionnel"
+    due: 2027-02-01
+    description: "Import, éditeur, complétude, collaboration temps réel (démontrable fin janvier, DEC-0014), versions et différences, catalogue, premiers exports, environnement bêta déployé."
+  - key: M3
+    title: "M3 Bêta interne"
+    due: 2027-02-15
+    description: "Version testable de bout en bout (parcours S1 étapes 0 à 7) : validation, liste des composants, dossier comité, retours, mesures d'usage, RGPD, testeurs. Base de la confirmation écrite du 15-26/02/2027."
+  - key: M4
+    title: "M4 Bêta-test"
+    due: 2027-03-01
+    description: "Ouverture aux testeurs : sécurité revue, charge testée, restauration prouvée, guide testeur, desktop publié, export figé opérationnel."
+  - key: M5
+    title: "M5 Bêta en cours"
+    due: 2027-05-11
+    description: "Itérations pendant la bêta : reports des maquettes v2 (28/02) et v3 (30/04), fonctionnalités souhaitables, export figé de clôture (≤ 11/05/2027)."
+
+# Fonctionnalités d'A1 (docs/analyse/01_ANALYSE_ASIT_DOCS.md §3), ids stables.
+# priority : indispensable | souhaitable | apres (après bêta).
+features:
+  - { id: F01, title: "Compte, connexion, session ; testeur identifiable", priority: indispensable }
+  - { id: F02, title: "Projets et dossiers (arborescence, en-tête, membres, inviter)", priority: indispensable }
+  - { id: F03, title: "Import de l'existant CSV/XLSX, correspondance des colonnes, schéma vide", priority: indispensable }
+  - { id: F04, title: "Génération du schéma de l'existant (nœuds, relations, zones, disposition)", priority: indispensable }
+  - { id: F05, title: "Éditeur de schéma (palette, nœuds typés, liens, zones, propriétés, mini-carte)", priority: indispensable }
+  - { id: F06, title: "Contrôle de complétude, « À compléter », « Ajouter un flux »", priority: indispensable }
+  - { id: F07, title: "Validation de l'existant par équipes (statuts, écarts, réserves, relance)", priority: indispensable }
+  - { id: F08, title: "Confirmation par lien sécurisé sans compte (mobile, 7 jours)", priority: souhaitable }
+  - { id: F09, title: "Versions des schémas (table, historique, rangement par projet)", priority: indispensable }
+  - { id: F10, title: "Cible depuis l'existant avec différences ajouté/retiré/modifié", priority: indispensable }
+  - { id: F11, title: "Collaboration temps réel (présence, curseurs nommés, édition simultanée)", priority: indispensable }
+  - { id: F12, title: "Commentaires sur le schéma", priority: souhaitable }
+  - { id: F13, title: "Liste des composants (statuts, quantités, prix, totaux, bandeau indicatif)", priority: indispensable }
+  - { id: F14, title: "Références et prix catalogue datés et sourcés (jeu limité)", priority: souhaitable }
+  - { id: F15, title: "Export XLSX de la liste ; envoi au chef de projet", priority: indispensable }
+  - { id: F16, title: "Dossier comité (aperçu 16:9, avant/après) ; export PPTX, PNG/SVG, PDF", priority: indispensable }
+  - { id: F17, title: "Figer une version (lecture seule, rangée)", priority: indispensable }
+  - { id: F18, title: "Export JSON/CSV des schémas (anti-enfermement)", priority: souhaitable }
+  - { id: F19, title: "Retours intégrés rattachés au testeur, à la version et à l'étape", priority: indispensable }
+  - { id: F20, title: "Mesures d'usage par testeur, inactivité, export figé", priority: indispensable }
+  - { id: F21, title: "Gestion des testeurs (accès, canal, date d'entrée, conformité, relances)", priority: indispensable }
+  - { id: F22, title: "Projet d'exemple fictif et première utilisation autonome", priority: indispensable }
+  - { id: F23, title: "Rôles minimaux (éditeur, lecteur, invité externe)", priority: souhaitable }
+  - { id: F24, title: "Notifications (relances de validation)", priority: souhaitable }
+  - { id: F25, title: "Droits RGPD en self-service et information sur les mesures d'usage", priority: indispensable }
+  - { id: F26, title: "Scan réseau (sonde)", priority: apres, deferred_by: DEC-0034 }
+  - { id: F27, title: "Catalogue client et bascule public", priority: apres, deferred_by: DEC-0034 }
+  - { id: F28, title: "Recherche globale (Ctrl K)", priority: apres, deferred_by: DEC-0034 }
+  - { id: F29, title: "Journal d'audit, SSO, API publique", priority: apres, deferred_by: DEC-0034 }
+  - { id: F30, title: "Scraping automatisé des prix, Elasticsearch", priority: apres, deferred_by: DEC-0034 }
+
+epics:
+  - key: EP01
+    title: "Socle applicatif"
+    goal: "Modèle de schéma du domaine, plateforme API, passerelle HTTP client, test-kit et version applicative : la base commune de toutes les stories."
+    features: []
+    milestone: M1
+  - key: EP02
+    title: "Design system et coquilles d'interface"
+    goal: "Charte DESIGN.md en jetons, composants shadcn/ui, coquilles A et B, textes français et contrôle axe, dans une UI remplaçable."
+    features: []
+    milestone: M1
+  - key: EP03
+    title: "Comptes et authentification"
+    goal: "Un testeur identifiable : inscription vérifiée, connexion, session, réinitialisation, page Mon compte."
+    features: [F01]
+    milestone: M2
+  - key: EP04
+    title: "Projets, dossiers et membres"
+    goal: "Ranger les schémas par projet et dossier, inviter des membres et appliquer les rôles projet."
+    features: [F02, F23]
+    milestone: M2
+  - key: EP05
+    title: "Import de l'existant"
+    goal: "Importer un export CSV/XLSX, faire correspondre les colonnes et générer un schéma lisible (étape 2 du parcours)."
+    features: [F03, F04]
+    milestone: M2
+  - key: EP06
+    title: "Éditeur de schéma"
+    goal: "Compléter et modifier le schéma : palette, nœuds typés, liens orthogonaux, zones, inspecteur, clavier, fluidité à 300 nœuds."
+    features: [F05]
+    milestone: M3
+  - key: EP07
+    title: "Contrôle de complétude"
+    goal: "Repérer les éléments à compléter et ajouter le flux manquant (étape 3 du parcours)."
+    features: [F06]
+    milestone: M2
+  - key: EP08
+    title: "Collaboration temps réel et commentaires"
+    goal: "Concevoir la cible à plusieurs : édition simultanée Yjs, présence, mode dégradé, puis commentaires."
+    features: [F11, F12]
+    milestone: M5
+  - key: EP09
+    title: "Validation de l'existant par les équipes"
+    goal: "Faire confirmer l'existant par les équipes responsables, suivre les écarts et valider avec réserves (étape 4 du parcours)."
+    features: [F07, F08, F24]
+    milestone: M5
+  - key: EP10
+    title: "Versions, cibles et différences"
+    goal: "Versionner, figer, créer une cible depuis l'existant et lire les différences sans dépendre de la couleur (étapes 5 et 7)."
+    features: [F09, F10, F17]
+    milestone: M3
+  - key: EP11
+    title: "Catalogue et liste des composants"
+    goal: "Associer des références datées et sourcées aux éléments et produire la liste des composants indicative (étape 6)."
+    features: [F13, F14]
+    milestone: M3
+  - key: EP12
+    title: "Exports"
+    goal: "Exporter la liste (XLSX) et le dossier comité (PNG/SVG, puis PPTX, puis PDF), plus JSON/CSV, depuis le modèle (étapes 6 et 7)."
+    features: [F15, F16, F18]
+    milestone: M5
+  - key: EP13
+    title: "Projet d'exemple et parcours bêta"
+    goal: "Permettre une première utilisation autonome sur le jeu fictif « Groupe Norvane » et prouver le parcours S1 de bout en bout."
+    features: [F22]
+    milestone: M4
+  - key: EP14
+    title: "Retours et mesures d'usage"
+    goal: "Recueillir les retours intégrés (FB-<n>) et les événements d'usage nominatifs consentis, détecter l'inactivité."
+    features: [F19, F20]
+    milestone: M5
+  - key: EP15
+    title: "Gestion des testeurs et export figé"
+    goal: "Tenir le panel (canal, date d'entrée, conformité), contrôler l'accès, tracer les relances et produire l'export figé."
+    features: [F20, F21]
+    milestone: M5
+  - key: EP16
+    title: "RGPD et pages légales"
+    goal: "Informer, recueillir le consentement à la charte, permettre l'export et la suppression des données, purger, tenir le registre."
+    features: [F25]
+    milestone: M4
+  - key: EP17
+    title: "Application desktop"
+    goal: "Livrer le même produit en Electron : fichiers natifs, connexion sécurisée, durcissement, mises à jour, installeurs."
+    features: [F01]
+    milestone: M5
+  - key: EP18
+    title: "Déploiement et exploitation de la bêta"
+    goal: "Environnement bêta OVHcloud (Compose, Caddy, PostgreSQL), déploiement continu, emails, sauvegardes, supervision, restauration."
+    features: []
+    milestone: M4
+  - key: EP19
+    title: "Sécurité, performance et accessibilité"
+    goal: "Durcir l'API, prouver l'autorisation de chaque route, mesurer les objectifs de charge (DEC-0024) et auditer RGAA avant l'ouverture."
+    features: []
+    milestone: M4
+  - key: EP20
+    title: "Documentation testeurs et suivi des modifications"
+    goal: "Guide du testeur, notes de version et traçabilité modification ↔ retour exigée par la fiche de résultats."
+    features: []
+    milestone: M4
+  - key: EP21
+    title: "Itérations de maquette pendant la bêta"
+    goal: "Reporter les maquettes v2 et v3 dans le produit et produire le comparatif côte à côte exigé par la Track."
+    features: []
+    milestone: M5
+
+retired: []
+
+stories:
+  # ---------------------------------------------------------------- EP01 Socle applicatif
+  - key: US-001
+    epic: EP01
+    title: "Définir le modèle de schéma du domaine et son format versionné"
+    type: task
+    features: []
+    depends_on: []
+    priority: P0
+    size: S
+    milestone: M1
+    areas: [backend, frontend]
+    detail: todo
+  - key: US-002
+    epic: EP01
+    title: "Doter l'API de sa plateforme commune (erreurs, contrats Zod, OpenAPI, logs)"
+    type: task
+    features: []
+    depends_on: []
+    priority: P0
+    size: S
+    milestone: M1
+    areas: [backend]
+    detail: todo
+  - key: US-003
+    epic: EP01
+    title: "Créer la passerelle HTTP typée du client et sa gestion d'erreurs"
+    type: task
+    features: []
+    depends_on: [US-002]
+    priority: P0
+    size: S
+    milestone: M1
+    areas: [frontend]
+    detail: todo
+  - key: US-004
+    epic: EP01
+    title: "Enrichir le test-kit (faux adaptateurs, horloge, ids, fixtures fictives)"
+    type: task
+    features: []
+    depends_on: [US-001]
+    priority: P0
+    size: S
+    milestone: M1
+    areas: [backend, frontend]
+    detail: todo
+  - key: US-005
+    epic: EP01
+    title: "Exposer la version de l'application et la version client minimale"
+    type: story
+    features: []
+    depends_on: [US-002, US-003]
+    priority: P0
+    size: XS
+    milestone: M1
+    areas: [backend, frontend]
+    detail: todo
+
+  # ---------------------------------------------------------------- EP02 Design system et coquilles
+  - key: US-006
+    epic: EP02
+    title: "Traduire DESIGN.md en jetons de design et thème Tailwind"
+    type: task
+    features: []
+    depends_on: []
+    priority: P0
+    size: S
+    milestone: M1
+    areas: [design, frontend]
+    detail: todo
+  - key: US-007
+    epic: EP02
+    title: "Intégrer shadcn/ui et les composants de base de la charte"
+    type: task
+    features: []
+    depends_on: [US-006]
+    priority: P0
+    size: M
+    milestone: M1
+    areas: [design, frontend]
+    detail: todo
+  - key: US-008
+    epic: EP02
+    title: "Mettre en place le routeur et la coquille A (barre latérale, barre haute)"
+    type: story
+    features: []
+    depends_on: [US-007, US-010]
+    priority: P0
+    size: S
+    milestone: M1
+    areas: [frontend]
+    detail: todo
+  - key: US-009
+    epic: EP02
+    title: "Mettre en place la coquille B de l'éditeur (rail, canevas, inspecteur)"
+    type: story
+    features: []
+    depends_on: [US-008]
+    priority: P0
+    size: S
+    milestone: M1
+    areas: [frontend]
+    detail: todo
+  - key: US-010
+    epic: EP02
+    title: "Centraliser les textes français et contrôler l'accessibilité de chaque écran"
+    type: task
+    features: []
+    depends_on: [US-007]
+    priority: P0
+    size: S
+    milestone: M1
+    areas: [frontend]
+    detail: todo
+
+  # ---------------------------------------------------------------- EP03 Comptes et authentification
+  - key: US-011
+    epic: EP03
+    title: "Intégrer Better Auth et les sessions en base dans le module identity"
+    type: task
+    features: [F01]
+    depends_on: [US-002]
+    priority: P0
+    size: M
+    milestone: M1
+    areas: [backend]
+    detail: todo
+  - key: US-012
+    epic: EP03
+    title: "Envoyer les emails transactionnels par un port Mailer (SMTP UE)"
+    type: task
+    features: [F01]
+    depends_on: [US-002]
+    priority: P0
+    size: S
+    milestone: M1
+    areas: [backend]
+    detail: todo
+  - key: US-013
+    epic: EP03
+    title: "Créer un compte et vérifier son adresse email"
+    type: story
+    features: [F01]
+    depends_on: [US-011, US-012, US-008, US-003]
+    priority: P0
+    size: M
+    milestone: M1
+    areas: [backend, frontend]
+    detail: todo
+  - key: US-014
+    epic: EP03
+    title: "Se connecter, se déconnecter et retrouver sa session"
+    type: story
+    features: [F01]
+    depends_on: [US-011, US-008, US-003]
+    priority: P0
+    size: S
+    milestone: M1
+    areas: [backend, frontend]
+    detail: todo
+  - key: US-015
+    epic: EP03
+    title: "Réinitialiser son mot de passe par email"
+    type: story
+    features: [F01]
+    depends_on: [US-012, US-014]
+    priority: P1
+    size: S
+    milestone: M2
+    areas: [backend, frontend]
+    detail: todo
+  - key: US-016
+    epic: EP03
+    title: "Gérer son compte (nom affiché, mot de passe) depuis la page Mon compte"
+    type: story
+    features: [F01]
+    depends_on: [US-014]
+    priority: P0
+    size: S
+    milestone: M2
+    areas: [backend, frontend]
+    detail: todo
+
+  # ---------------------------------------------------------------- EP04 Projets, dossiers et membres
+  - key: US-017
+    epic: EP04
+    title: "Créer, renommer et supprimer un projet (module projects)"
+    type: story
+    features: [F02]
+    depends_on: [US-011, US-002]
+    priority: P0
+    size: M
+    milestone: M1
+    areas: [backend]
+    detail: todo
+  - key: US-018
+    epic: EP04
+    title: "Afficher l'écran Projet (liste, en-tête, état vide)"
+    type: story
+    features: [F02]
+    depends_on: [US-017, US-008, US-003, US-014]
+    priority: P0
+    size: S
+    milestone: M1
+    areas: [frontend]
+    detail: todo
+  - key: US-019
+    epic: EP04
+    title: "Ranger ses projets dans une arborescence de dossiers"
+    type: story
+    features: [F02]
+    depends_on: [US-018]
+    priority: P1
+    size: S
+    milestone: M2
+    areas: [backend, frontend]
+    detail: todo
+  - key: US-020
+    epic: EP04
+    title: "Inviter des membres dans un projet par email"
+    type: story
+    features: [F02]
+    depends_on: [US-018, US-012, US-013]
+    priority: P0
+    size: M
+    milestone: M2
+    areas: [backend, frontend]
+    detail: todo
+  - key: US-021
+    epic: EP04
+    title: "Appliquer les rôles projet propriétaire, éditeur et lecteur"
+    type: story
+    features: [F23]
+    depends_on: [US-020]
+    priority: P1
+    size: S
+    milestone: M2
+    areas: [backend, frontend]
+    detail: todo
+
+  # ---------------------------------------------------------------- EP05 Import de l'existant
+  - key: US-022
+    epic: EP05
+    title: "Lire un fichier CSV ou XLSX en lignes normalisées"
+    type: task
+    features: [F03]
+    depends_on: [US-001]
+    priority: P0
+    size: M
+    milestone: M2
+    areas: [frontend, data]
+    detail: todo
+  - key: US-023
+    epic: EP05
+    title: "Proposer la correspondance entre colonnes et champs du schéma"
+    type: story
+    features: [F03]
+    depends_on: [US-001]
+    priority: P0
+    size: S
+    milestone: M2
+    areas: [frontend]
+    detail: todo
+  - key: US-024
+    epic: EP05
+    title: "Générer le schéma de l'existant à partir des lignes importées"
+    type: story
+    features: [F04]
+    depends_on: [US-023]
+    priority: P0
+    size: M
+    milestone: M2
+    areas: [frontend]
+    detail: todo
+  - key: US-025
+    epic: EP05
+    title: "Disposer automatiquement le schéma avec elkjs (zones, liens orthogonaux)"
+    type: task
+    features: [F04]
+    depends_on: [US-001]
+    priority: P0
+    size: M
+    milestone: M2
+    areas: [frontend]
+    detail: todo
+  - key: US-026
+    epic: EP05
+    title: "Importer un export d'inventaire depuis l'écran Importer (colonnes, aperçu)"
+    type: story
+    features: [F03, F04]
+    depends_on: [US-022, US-023, US-024, US-025, US-028, US-018]
+    priority: P0
+    size: M
+    milestone: M2
+    areas: [frontend]
+    detail: todo
+  - key: US-027
+    epic: EP05
+    title: "Démarrer un projet avec un schéma vide"
+    type: story
+    features: [F03]
+    depends_on: [US-028, US-018]
+    priority: P1
+    size: XS
+    milestone: M2
+    areas: [frontend]
+    detail: todo
+
+  # ---------------------------------------------------------------- EP06 Éditeur de schéma
+  - key: US-028
+    epic: EP06
+    title: "Enregistrer et charger un schéma par l'API (module diagrams)"
+    type: story
+    features: [F05]
+    depends_on: [US-001, US-017, US-003]
+    priority: P0
+    size: M
+    milestone: M2
+    areas: [backend, frontend]
+    detail: todo
+  - key: US-029
+    epic: EP06
+    title: "Afficher le schéma dans le canevas (nœuds typés, zones, liens, mini-carte)"
+    type: story
+    features: [F05]
+    depends_on: [US-028, US-009]
+    priority: P0
+    size: M
+    milestone: M2
+    areas: [frontend]
+    detail: todo
+  - key: US-030
+    epic: EP06
+    title: "Ajouter des éléments depuis la palette et les déplacer"
+    type: story
+    features: [F05]
+    depends_on: [US-029]
+    priority: P0
+    size: S
+    milestone: M2
+    areas: [frontend]
+    detail: todo
+  - key: US-031
+    epic: EP06
+    title: "Créer, étiqueter et supprimer des liens entre éléments"
+    type: story
+    features: [F05]
+    depends_on: [US-029]
+    priority: P0
+    size: S
+    milestone: M2
+    areas: [frontend]
+    detail: todo
+  - key: US-032
+    epic: EP06
+    title: "Créer des zones (site, cloud, réseau) et y ranger des éléments"
+    type: story
+    features: [F05]
+    depends_on: [US-029]
+    priority: P0
+    size: S
+    milestone: M2
+    areas: [frontend]
+    detail: todo
+  - key: US-033
+    epic: EP06
+    title: "Modifier les propriétés d'un élément dans l'inspecteur"
+    type: story
+    features: [F05]
+    depends_on: [US-029]
+    priority: P0
+    size: S
+    milestone: M2
+    areas: [frontend]
+    detail: todo
+  - key: US-034
+    epic: EP06
+    title: "Annuler et rétablir ses dernières modifications"
+    type: story
+    features: [F05]
+    depends_on: [US-030, US-031]
+    priority: P1
+    size: S
+    milestone: M3
+    areas: [frontend]
+    detail: todo
+  - key: US-035
+    epic: EP06
+    title: "Éditer le schéma au clavier et par le mode liste accessible"
+    type: story
+    features: [F05]
+    depends_on: [US-030, US-031, US-033]
+    priority: P1
+    size: M
+    milestone: M3
+    areas: [frontend]
+    detail: todo
+  - key: US-036
+    epic: EP06
+    title: "Mesurer la fluidité de l'éditeur sur 300 nœuds et 500 liens"
+    type: task
+    features: [F05]
+    depends_on: [US-029]
+    priority: P1
+    size: S
+    milestone: M2
+    areas: [frontend]
+    detail: todo
+
+  # ---------------------------------------------------------------- EP07 Contrôle de complétude
+  - key: US-037
+    epic: EP07
+    title: "Détecter les éléments à compléter dans le domaine"
+    type: story
+    features: [F06]
+    depends_on: [US-001]
+    priority: P0
+    size: S
+    milestone: M2
+    areas: [frontend]
+    detail: todo
+  - key: US-038
+    epic: EP07
+    title: "Afficher le panneau « À compléter » et cibler l'élément concerné"
+    type: story
+    features: [F06]
+    depends_on: [US-037, US-029]
+    priority: P0
+    size: S
+    milestone: M2
+    areas: [frontend]
+    detail: todo
+  - key: US-039
+    epic: EP07
+    title: "Ajouter un flux manquant depuis le panneau de complétude"
+    type: story
+    features: [F06]
+    depends_on: [US-038, US-031]
+    priority: P0
+    size: S
+    milestone: M2
+    areas: [frontend]
+    detail: todo
+
+  # ---------------------------------------------------------------- EP08 Collaboration et commentaires
+  - key: US-040
+    epic: EP08
+    title: "Encoder un schéma en document Yjs et le décoder (codec diagram-sync)"
+    type: task
+    features: [F11]
+    depends_on: [US-001]
+    priority: P0
+    size: M
+    milestone: M2
+    areas: [frontend, backend]
+    detail: todo
+  - key: US-041
+    epic: EP08
+    title: "Héberger la collaboration Hocuspocus dans l'API (authentification, persistance)"
+    type: task
+    features: [F11]
+    depends_on: [US-040, US-028, US-014]
+    priority: P0
+    size: M
+    milestone: M2
+    areas: [backend]
+    detail: todo
+  - key: US-042
+    epic: EP08
+    title: "Éditer un schéma à plusieurs en temps réel"
+    type: story
+    features: [F11]
+    depends_on: [US-041, US-029]
+    priority: P0
+    size: M
+    milestone: M2
+    areas: [frontend]
+    detail: todo
+  - key: US-043
+    epic: EP08
+    title: "Voir la présence et les curseurs nommés des collaborateurs"
+    type: story
+    features: [F11]
+    depends_on: [US-042]
+    priority: P0
+    size: S
+    milestone: M2
+    areas: [frontend]
+    detail: todo
+  - key: US-044
+    epic: EP08
+    title: "Basculer en mode dégradé REST quand la collaboration est coupée"
+    type: story
+    features: [F11]
+    depends_on: [US-042]
+    priority: P1
+    size: XS
+    milestone: M3
+    areas: [frontend, backend]
+    detail: todo
+  - key: US-045
+    epic: EP08
+    title: "Vérifier cinq éditeurs simultanés sur un même schéma"
+    type: task
+    features: [F11]
+    depends_on: [US-041]
+    priority: P1
+    size: S
+    milestone: M3
+    areas: [backend]
+    detail: todo
+  - key: US-046
+    epic: EP08
+    title: "Commenter un élément du schéma"
+    type: story
+    features: [F12]
+    depends_on: [US-028, US-029, US-020]
+    priority: P2
+    size: M
+    milestone: M5
+    areas: [backend, frontend]
+    detail: todo
+  - key: US-047
+    epic: EP08
+    title: "Répondre à un commentaire et le marquer comme résolu"
+    type: story
+    features: [F12]
+    depends_on: [US-046]
+    priority: P2
+    size: S
+    milestone: M5
+    areas: [backend, frontend]
+    detail: todo
+
+  # ---------------------------------------------------------------- EP09 Validation par les équipes
+  - key: US-048
+    epic: EP09
+    title: "Attribuer les éléments du schéma à des équipes responsables"
+    type: story
+    features: [F07]
+    depends_on: [US-033, US-023]
+    priority: P0
+    size: S
+    milestone: M3
+    areas: [frontend]
+    detail: todo
+  - key: US-049
+    epic: EP09
+    title: "Demander la validation de l'existant aux équipes (module validation)"
+    type: story
+    features: [F07]
+    depends_on: [US-048, US-020, US-012, US-057]
+    priority: P0
+    size: M
+    milestone: M3
+    areas: [backend, frontend]
+    detail: todo
+  - key: US-050
+    epic: EP09
+    title: "Confirmer ou corriger ses éléments en tant qu'équipe invitée"
+    type: story
+    features: [F07]
+    depends_on: [US-049]
+    priority: P0
+    size: M
+    milestone: M3
+    areas: [backend, frontend]
+    detail: todo
+  - key: US-051
+    epic: EP09
+    title: "Suivre la progression, les écarts et les réserves de la validation"
+    type: story
+    features: [F07]
+    depends_on: [US-050]
+    priority: P0
+    size: M
+    milestone: M3
+    areas: [frontend]
+    detail: todo
+  - key: US-052
+    epic: EP09
+    title: "Valider l'existant avec réserves"
+    type: story
+    features: [F07]
+    depends_on: [US-051]
+    priority: P0
+    size: S
+    milestone: M3
+    areas: [backend, frontend]
+    detail: todo
+  - key: US-053
+    epic: EP09
+    title: "Relancer une équipe par email et tracer la relance"
+    type: story
+    features: [F07, F24]
+    depends_on: [US-051, US-012]
+    priority: P1
+    size: S
+    milestone: M4
+    areas: [backend, frontend]
+    detail: todo
+  - key: US-054
+    epic: EP09
+    title: "Confirmer ses éléments sur mobile par un lien sécurisé sans compte"
+    type: story
+    features: [F08]
+    depends_on: [US-050]
+    priority: P1
+    size: M
+    milestone: M4
+    areas: [backend, frontend]
+    detail: todo
+  - key: US-055
+    epic: EP09
+    title: "Révoquer un lien de confirmation et limiter son usage (7 jours, débit)"
+    type: story
+    features: [F08]
+    depends_on: [US-054]
+    priority: P1
+    size: S
+    milestone: M4
+    areas: [backend]
+    detail: todo
+  - key: US-056
+    epic: EP09
+    title: "Afficher les notifications de validation dans la coquille"
+    type: story
+    features: [F24]
+    depends_on: [US-049]
+    priority: P2
+    size: S
+    milestone: M5
+    areas: [backend, frontend]
+    detail: todo
+
+  # ---------------------------------------------------------------- EP10 Versions, cibles, différences
+  - key: US-057
+    epic: EP10
+    title: "Enregistrer une version d'un schéma et consulter son historique"
+    type: story
+    features: [F09]
+    depends_on: [US-028]
+    priority: P0
+    size: M
+    milestone: M2
+    areas: [backend, frontend]
+    detail: todo
+  - key: US-058
+    epic: EP10
+    title: "Afficher la table des versions du projet (existant, cibles, présentée)"
+    type: story
+    features: [F09]
+    depends_on: [US-057, US-018]
+    priority: P0
+    size: S
+    milestone: M2
+    areas: [frontend]
+    detail: todo
+  - key: US-059
+    epic: EP10
+    title: "Figer une version en lecture seule"
+    type: story
+    features: [F17]
+    depends_on: [US-057]
+    priority: P0
+    size: S
+    milestone: M2
+    areas: [backend, frontend]
+    detail: todo
+  - key: US-060
+    epic: EP10
+    title: "Créer une cible à partir d'une version de l'existant"
+    type: story
+    features: [F10]
+    depends_on: [US-057]
+    priority: P0
+    size: S
+    milestone: M2
+    areas: [backend, frontend]
+    detail: todo
+  - key: US-061
+    epic: EP10
+    title: "Calculer les différences entre deux schémas dans le domaine"
+    type: story
+    features: [F10]
+    depends_on: [US-001]
+    priority: P0
+    size: S
+    milestone: M2
+    areas: [frontend, backend]
+    detail: todo
+  - key: US-062
+    epic: EP10
+    title: "Afficher les différences ajouté, retiré, modifié dans l'éditeur"
+    type: story
+    features: [F10]
+    depends_on: [US-061, US-060, US-029]
+    priority: P0
+    size: M
+    milestone: M2
+    areas: [frontend]
+    detail: todo
+  - key: US-063
+    epic: EP10
+    title: "Comparer l'existant et la cible côte à côte"
+    type: story
+    features: [F10]
+    depends_on: [US-062]
+    priority: P1
+    size: S
+    milestone: M3
+    areas: [frontend]
+    detail: todo
+
+  # ---------------------------------------------------------------- EP11 Catalogue et liste des composants
+  - key: US-064
+    epic: EP11
+    title: "Créer le catalogue de références et de prix datés et sourcés (module catalog)"
+    type: task
+    features: [F14]
+    depends_on: [US-002]
+    priority: P0
+    size: M
+    milestone: M2
+    areas: [backend, catalog]
+    detail: todo
+  - key: US-065
+    epic: EP11
+    title: "Importer un catalogue CSV et constituer le jeu de références d'exemple"
+    type: task
+    features: [F14]
+    depends_on: [US-064]
+    priority: P0
+    size: S
+    milestone: M2
+    areas: [catalog, data]
+    detail: todo
+  - key: US-066
+    epic: EP11
+    title: "Rechercher une référence dans le catalogue"
+    type: story
+    features: [F14]
+    depends_on: [US-064]
+    priority: P0
+    size: S
+    milestone: M2
+    areas: [backend, catalog]
+    detail: todo
+  - key: US-067
+    epic: EP11
+    title: "Associer une référence du catalogue à un élément du schéma"
+    type: story
+    features: [F13]
+    depends_on: [US-066, US-033]
+    priority: P0
+    size: S
+    milestone: M2
+    areas: [frontend, catalog]
+    detail: todo
+  - key: US-068
+    epic: EP11
+    title: "Construire la liste des composants dans le domaine (statuts, quantités, totaux)"
+    type: story
+    features: [F13]
+    depends_on: [US-061]
+    priority: P0
+    size: S
+    milestone: M2
+    areas: [frontend]
+    detail: todo
+  - key: US-069
+    epic: EP11
+    title: "Afficher la liste des composants (filtres, totaux, bandeau « indicatif »)"
+    type: story
+    features: [F13]
+    depends_on: [US-068, US-067, US-060, US-018]
+    priority: P0
+    size: M
+    milestone: M3
+    areas: [frontend]
+    detail: todo
+
+  # ---------------------------------------------------------------- EP12 Exports
+  - key: US-070
+    epic: EP12
+    title: "Enregistrer un fichier exporté depuis le navigateur (port FileSaver)"
+    type: task
+    features: []
+    depends_on: []
+    priority: P0
+    size: XS
+    milestone: M2
+    areas: [frontend]
+    detail: todo
+  - key: US-071
+    epic: EP12
+    title: "Exporter la liste des composants en XLSX"
+    type: story
+    features: [F15]
+    depends_on: [US-069, US-070]
+    priority: P0
+    size: S
+    milestone: M3
+    areas: [frontend]
+    detail: todo
+  - key: US-072
+    epic: EP12
+    title: "Rendre un schéma en SVG depuis le modèle (légende, différences)"
+    type: task
+    features: [F16]
+    depends_on: [US-001, US-061]
+    priority: P0
+    size: M
+    milestone: M2
+    areas: [frontend]
+    detail: todo
+  - key: US-073
+    epic: EP12
+    title: "Exporter un schéma en PNG et en SVG"
+    type: story
+    features: [F16]
+    depends_on: [US-072, US-070]
+    priority: P0
+    size: S
+    milestone: M3
+    areas: [frontend]
+    detail: todo
+  - key: US-074
+    epic: EP12
+    title: "Préparer le dossier comité (aperçu 16:9, avant/après, composants)"
+    type: story
+    features: [F16]
+    depends_on: [US-072, US-068, US-059]
+    priority: P0
+    size: M
+    milestone: M3
+    areas: [frontend]
+    detail: todo
+  - key: US-075
+    epic: EP12
+    title: "Exporter le dossier comité en PPTX"
+    type: story
+    features: [F16]
+    depends_on: [US-074]
+    priority: P1
+    size: M
+    milestone: M4
+    areas: [frontend]
+    detail: todo
+  - key: US-076
+    epic: EP12
+    title: "Exporter le dossier comité en PDF"
+    type: story
+    features: [F16]
+    depends_on: [US-074]
+    priority: P2
+    size: M
+    milestone: M5
+    areas: [frontend]
+    detail: todo
+  - key: US-077
+    epic: EP12
+    title: "Exporter un schéma en JSON versionné et en CSV"
+    type: story
+    features: [F18]
+    depends_on: [US-070, US-001]
+    priority: P2
+    size: S
+    milestone: M5
+    areas: [frontend]
+    detail: todo
+
+  # ---------------------------------------------------------------- EP13 Projet d'exemple et parcours
+  - key: US-078
+    epic: EP13
+    title: "Constituer le jeu fictif « Groupe Norvane » (import, schéma, catalogue)"
+    type: task
+    features: [F22]
+    depends_on: [US-004, US-024, US-065]
+    priority: P0
+    size: S
+    milestone: M3
+    areas: [data]
+    detail: todo
+  - key: US-079
+    epic: EP13
+    title: "Ouvrir un projet d'exemple fictif dès la première connexion"
+    type: story
+    features: [F22]
+    depends_on: [US-078, US-018, US-057]
+    priority: P0
+    size: S
+    milestone: M3
+    areas: [backend, frontend]
+    detail: todo
+  - key: US-080
+    epic: EP13
+    title: "Guider la première utilisation par les étapes du parcours"
+    type: story
+    features: [F22]
+    depends_on: [US-079]
+    priority: P1
+    size: M
+    milestone: M4
+    areas: [frontend]
+    detail: todo
+  - key: US-081
+    epic: EP13
+    title: "Couvrir le parcours S1 complet en e2e web (étapes 0 à 7, axe)"
+    type: task
+    features: []
+    depends_on: [US-026, US-039, US-043, US-052, US-062, US-069, US-071, US-074, US-079]
+    priority: P0
+    size: M
+    milestone: M3
+    areas: [frontend]
+    detail: todo
+
+  # ---------------------------------------------------------------- EP14 Retours et mesures d'usage
+  - key: US-082
+    epic: EP14
+    title: "Recevoir les événements d'usage par lots (module telemetry)"
+    type: task
+    features: [F20]
+    depends_on: [US-002, US-011]
+    priority: P0
+    size: S
+    milestone: M3
+    areas: [backend]
+    detail: todo
+  - key: US-083
+    epic: EP14
+    title: "Émettre les événements d'usage du parcours après acceptation de la charte"
+    type: story
+    features: [F20]
+    depends_on: [US-082, US-003, US-098]
+    priority: P0
+    size: M
+    milestone: M3
+    areas: [frontend]
+    detail: todo
+  - key: US-084
+    epic: EP14
+    title: "Capturer les erreurs du client"
+    type: story
+    features: [F20]
+    depends_on: [US-083]
+    priority: P1
+    size: S
+    milestone: M3
+    areas: [frontend]
+    detail: todo
+  - key: US-085
+    epic: EP14
+    title: "Donner son avis depuis n'importe quel écran (retour FB-<n>)"
+    type: story
+    features: [F19]
+    depends_on: [US-002, US-008, US-014, US-005]
+    priority: P0
+    size: M
+    milestone: M3
+    areas: [backend, frontend]
+    detail: todo
+  - key: US-086
+    epic: EP14
+    title: "Lister les testeurs inactifs depuis N jours"
+    type: story
+    features: [F20]
+    depends_on: [US-083, US-089]
+    priority: P0
+    size: S
+    milestone: M3
+    areas: [backend, frontend]
+    detail: todo
+  - key: US-087
+    epic: EP14
+    title: "Joindre une capture d'écran à un retour"
+    type: story
+    features: [F19]
+    depends_on: [US-085]
+    priority: P2
+    size: S
+    milestone: M5
+    areas: [backend, frontend]
+    detail: todo
+
+  # ---------------------------------------------------------------- EP15 Testeurs et export figé
+  - key: US-088
+    epic: EP15
+    title: "Ouvrir l'espace d'administration réservé au rôle admin"
+    type: story
+    features: [F21]
+    depends_on: [US-014, US-008]
+    priority: P0
+    size: S
+    milestone: M3
+    areas: [backend, frontend]
+    detail: todo
+  - key: US-089
+    epic: EP15
+    title: "Enregistrer les testeurs (canal, date d'entrée, conformité, exclusion équipe)"
+    type: story
+    features: [F21]
+    depends_on: [US-088]
+    priority: P0
+    size: M
+    milestone: M3
+    areas: [backend, frontend]
+    detail: todo
+  - key: US-090
+    epic: EP15
+    title: "Réserver l'inscription aux testeurs invités"
+    type: story
+    features: [F21]
+    depends_on: [US-089, US-013]
+    priority: P0
+    size: S
+    milestone: M3
+    areas: [backend, frontend]
+    detail: todo
+  - key: US-091
+    epic: EP15
+    title: "Tracer les relances des testeurs inactifs"
+    type: story
+    features: [F21]
+    depends_on: [US-089, US-086]
+    priority: P1
+    size: S
+    milestone: M4
+    areas: [backend, frontend]
+    detail: todo
+  - key: US-092
+    epic: EP15
+    title: "Produire l'export figé de la bêta (CSV horodatés, SHA-256)"
+    type: task
+    features: [F20, F21]
+    depends_on: [US-082, US-085, US-089]
+    priority: P0
+    size: S
+    milestone: M4
+    areas: [backend, data]
+    detail: todo
+  - key: US-093
+    epic: EP15
+    title: "Afficher le tableau de bord de suivi du panel"
+    type: story
+    features: [F21]
+    depends_on: [US-089, US-083, US-085]
+    priority: P2
+    size: S
+    milestone: M5
+    areas: [frontend]
+    detail: todo
+  - key: US-094
+    epic: EP15
+    title: "Produire et archiver l'export figé de clôture de la bêta"
+    type: task
+    features: [F21]
+    depends_on: [US-092]
+    priority: P0
+    size: XS
+    milestone: M5
+    areas: [data]
+    detail: todo
+
+  # ---------------------------------------------------------------- EP16 RGPD et pages légales
+  - key: US-095
+    epic: EP16
+    title: "Rédiger la charte bêta, la politique de confidentialité et les mentions légales"
+    type: task
+    features: [F25]
+    depends_on: []
+    priority: P0
+    size: S
+    milestone: M2
+    areas: [docs]
+    detail: todo
+  - key: US-096
+    epic: EP16
+    title: "Tenir le registre des traitements et la liste des sous-traitants"
+    type: task
+    features: [F25]
+    depends_on: []
+    priority: P0
+    size: S
+    milestone: M3
+    areas: [docs]
+    detail: todo
+  - key: US-097
+    epic: EP16
+    title: "Publier les pages légales accessibles sans compte"
+    type: story
+    features: [F25]
+    depends_on: [US-095, US-008]
+    priority: P0
+    size: S
+    milestone: M3
+    areas: [frontend]
+    detail: todo
+  - key: US-098
+    epic: EP16
+    title: "Accepter la charte bêta à l'inscription et à chaque nouvelle version"
+    type: story
+    features: [F25]
+    depends_on: [US-095, US-013]
+    priority: P0
+    size: S
+    milestone: M3
+    areas: [backend, frontend]
+    detail: todo
+  - key: US-099
+    epic: EP16
+    title: "Exporter toutes ses données personnelles en JSON"
+    type: story
+    features: [F25]
+    depends_on: [US-016, US-017, US-028, US-082, US-085]
+    priority: P0
+    size: M
+    milestone: M3
+    areas: [backend, frontend]
+    detail: todo
+  - key: US-100
+    epic: EP16
+    title: "Supprimer son compte et les projets dont on est seul propriétaire"
+    type: story
+    features: [F25]
+    depends_on: [US-016, US-017, US-028, US-082, US-085]
+    priority: P0
+    size: M
+    milestone: M3
+    areas: [backend, frontend]
+    detail: todo
+  - key: US-101
+    epic: EP16
+    title: "Purger automatiquement les données arrivées à échéance"
+    type: task
+    features: [F25]
+    depends_on: [US-082, US-011]
+    priority: P1
+    size: S
+    milestone: M4
+    areas: [backend]
+    detail: todo
+
+  # ---------------------------------------------------------------- EP17 Application desktop
+  - key: US-102
+    epic: EP17
+    title: "Ouvrir et enregistrer des fichiers par les dialogues natifs du desktop"
+    type: story
+    features: []
+    depends_on: [US-070]
+    priority: P1
+    size: S
+    milestone: M3
+    areas: [desktop]
+    detail: todo
+  - key: US-103
+    epic: EP17
+    title: "Se connecter depuis l'application desktop (jeton chiffré par safeStorage)"
+    type: story
+    features: [F01]
+    depends_on: [US-014]
+    priority: P1
+    size: M
+    milestone: M3
+    areas: [desktop, backend]
+    detail: todo
+  - key: US-104
+    epic: EP17
+    title: "Durcir l'application Electron (fuses, navigation, liens externes)"
+    type: task
+    features: []
+    depends_on: []
+    priority: P0
+    size: S
+    milestone: M3
+    areas: [desktop]
+    detail: todo
+  - key: US-105
+    epic: EP17
+    title: "Proposer la mise à jour quand la version du client est trop ancienne"
+    type: story
+    features: []
+    depends_on: [US-005, US-103]
+    priority: P1
+    size: S
+    milestone: M4
+    areas: [desktop, frontend]
+    detail: todo
+  - key: US-106
+    epic: EP17
+    title: "Publier l'installeur sur GitHub Releases avec mise à jour automatique"
+    type: task
+    features: []
+    depends_on: [US-105, US-104]
+    priority: P1
+    size: M
+    milestone: M4
+    areas: [desktop, ci]
+    detail: todo
+  - key: US-107
+    epic: EP17
+    title: "Signer l'installeur Windows"
+    type: task
+    features: []
+    depends_on: [US-106]
+    priority: P1
+    size: S
+    milestone: M4
+    areas: [desktop, ci]
+    detail: todo
+  - key: US-108
+    epic: EP17
+    title: "Construire et publier l'AppImage Linux"
+    type: task
+    features: []
+    depends_on: [US-106]
+    priority: P2
+    size: S
+    milestone: M5
+    areas: [desktop, ci]
+    detail: todo
+  - key: US-109
+    epic: EP17
+    title: "Couvrir connexion, import et export en e2e desktop"
+    type: task
+    features: []
+    depends_on: [US-102, US-103, US-081]
+    priority: P1
+    size: S
+    milestone: M4
+    areas: [desktop]
+    detail: todo
+
+  # ---------------------------------------------------------------- EP18 Déploiement et exploitation
+  - key: US-110
+    epic: EP18
+    title: "Brancher PostgreSQL serveur et rejouer l'intégration sur PostgreSQL 19 en CI"
+    type: task
+    features: []
+    depends_on: [US-002]
+    priority: P0
+    size: S
+    milestone: M1
+    areas: [backend, ci]
+    detail: todo
+  - key: US-111
+    epic: EP18
+    title: "Construire l'image Docker, le Compose et le Caddyfile de la bêta"
+    type: task
+    features: []
+    depends_on: [US-110]
+    priority: P0
+    size: M
+    milestone: M2
+    areas: [infra]
+    issue: 12
+    detail: todo
+  - key: US-112
+    epic: EP18
+    title: "Provisionner le VPS OVHcloud, le domaine et le TLS"
+    type: task
+    features: []
+    depends_on: [US-111]
+    priority: P0
+    size: S
+    milestone: M2
+    areas: [infra]
+    detail: todo
+  - key: US-113
+    epic: EP18
+    title: "Déployer automatiquement l'environnement bêta depuis main"
+    type: task
+    features: []
+    depends_on: [US-111, US-112]
+    priority: P0
+    size: S
+    milestone: M2
+    areas: [infra, ci]
+    detail: todo
+  - key: US-114
+    epic: EP18
+    title: "Configurer le prestataire d'emails UE en production (SPF, DKIM)"
+    type: task
+    features: []
+    depends_on: [US-112, US-012]
+    priority: P0
+    size: XS
+    milestone: M3
+    areas: [infra]
+    detail: todo
+  - key: US-115
+    epic: EP18
+    title: "Sauvegarder chaque jour la base chiffrée vers Object Storage"
+    type: task
+    features: []
+    depends_on: [US-112]
+    priority: P0
+    size: S
+    milestone: M3
+    areas: [infra]
+    detail: todo
+  - key: US-116
+    epic: EP18
+    title: "Superviser la disponibilité et les journaux (sonde, IP masquée, rotation)"
+    type: task
+    features: []
+    depends_on: [US-113]
+    priority: P0
+    size: S
+    milestone: M3
+    areas: [infra, backend]
+    detail: todo
+  - key: US-117
+    epic: EP18
+    title: "Tester la restauration d'une sauvegarde et rédiger le runbook d'exploitation"
+    type: task
+    features: []
+    depends_on: [US-115, US-116]
+    priority: P0
+    size: S
+    milestone: M4
+    areas: [infra, docs]
+    detail: todo
+
+  # ---------------------------------------------------------------- EP19 Sécurité, performance, accessibilité
+  - key: US-118
+    epic: EP19
+    title: "Durcir l'API (CSP, limitation de débit, contrôle d'origine)"
+    type: task
+    features: []
+    depends_on: [US-011]
+    priority: P0
+    size: S
+    milestone: M2
+    areas: [backend]
+    detail: todo
+  - key: US-119
+    epic: EP19
+    title: "Vérifier l'autorisation de chaque route par une matrice de tests"
+    type: task
+    features: []
+    depends_on: [US-017, US-028, US-049, US-057, US-064, US-085]
+    priority: P0
+    size: S
+    milestone: M3
+    areas: [backend]
+    detail: todo
+  - key: US-120
+    epic: EP19
+    title: "Mesurer les objectifs de performance du domaine, de l'import et du catalogue"
+    type: task
+    features: []
+    depends_on: [US-037, US-061, US-068, US-026, US-066]
+    priority: P1
+    size: S
+    milestone: M3
+    areas: [frontend, backend]
+    detail: todo
+  - key: US-121
+    epic: EP19
+    title: "Tester la charge de l'environnement bêta (60 comptes, 5 éditeurs)"
+    type: task
+    features: []
+    depends_on: [US-113, US-045]
+    priority: P1
+    size: S
+    milestone: M4
+    areas: [infra, backend]
+    detail: todo
+  - key: US-122
+    epic: EP19
+    title: "Auditer l'accessibilité RGAA du parcours et corriger les écarts"
+    type: task
+    features: []
+    depends_on: [US-081]
+    priority: P1
+    size: M
+    milestone: M4
+    areas: [frontend, design]
+    detail: todo
+  - key: US-123
+    epic: EP19
+    title: "Mener la revue de sécurité OWASP avant l'ouverture de la bêta"
+    type: task
+    features: []
+    depends_on: [US-118, US-119, US-113, US-104]
+    priority: P0
+    size: S
+    milestone: M4
+    areas: [backend, infra, desktop]
+    detail: todo
+
+  # ---------------------------------------------------------------- EP20 Documentation testeurs
+  - key: US-124
+    epic: EP20
+    title: "Rédiger le guide du testeur (accès, parcours, retours, droits)"
+    type: task
+    features: []
+    depends_on: [US-081, US-097]
+    priority: P0
+    size: S
+    milestone: M4
+    areas: [docs]
+    detail: todo
+  - key: US-125
+    epic: EP20
+    title: "Publier les notes de version et la liste des problèmes connus"
+    type: task
+    features: []
+    depends_on: [US-005]
+    priority: P1
+    size: XS
+    milestone: M4
+    areas: [docs, ci]
+    detail: todo
+  - key: US-126
+    epic: EP20
+    title: "Relier chaque modification de bêta à son retour d'origine dans les PR"
+    type: task
+    features: []
+    depends_on: [US-085]
+    priority: P1
+    size: XS
+    milestone: M4
+    areas: [docs, ci]
+    detail: todo
+
+  # ---------------------------------------------------------------- EP21 Itérations de maquette
+  - key: US-127
+    epic: EP21
+    title: "Analyser les écarts entre la maquette v2 et le produit"
+    type: task
+    features: []
+    depends_on: [US-081]
+    priority: P1
+    size: S
+    milestone: M5
+    areas: [design]
+    detail: todo
+  - key: US-128
+    epic: EP21
+    title: "Reporter la maquette v2 dans les jetons et les composants"
+    type: story
+    features: []
+    depends_on: [US-127]
+    priority: P1
+    size: M
+    milestone: M5
+    areas: [design, frontend]
+    detail: todo
+  - key: US-129
+    epic: EP21
+    title: "Analyser les écarts entre la maquette v3 et le produit"
+    type: task
+    features: []
+    depends_on: [US-128]
+    priority: P1
+    size: S
+    milestone: M5
+    areas: [design]
+    detail: todo
+  - key: US-130
+    epic: EP21
+    title: "Reporter la maquette v3 dans les jetons et les composants"
+    type: story
+    features: []
+    depends_on: [US-129]
+    priority: P1
+    size: M
+    milestone: M5
+    areas: [design, frontend]
+    detail: todo
+  - key: US-131
+    epic: EP21
+    title: "Produire le comparatif côte à côte maquette / produit"
+    type: task
+    features: []
+    depends_on: [US-130]
+    priority: P1
+    size: S
+    milestone: M5
+    areas: [design, docs]
+    detail: todo

@@ -13,7 +13,9 @@ du journal (`docs/decisions/JOURNAL.md`).
 | pnpm | **12.29.0** (champ `packageManager`) | `npm install -g pnpm@12.29.0` (ou `corepack enable` dans un terminal administrateur) |
 | GitHub CLI `gh` | récent | `winget install GitHub.cli`, puis `gh auth login` |
 
-Python 3 (≥ 3.10) n'est nécessaire que pour les contrôles `scripts/ci/*.py` (journal des décisions, hygiène des PR).
+Python 3 (≥ 3.10) n'est nécessaire que pour les contrôles `scripts/ci/*.py` (journal des décisions, hygiène des PR)
+et `scripts/backlog/validate_backlog.py` (plan de backlog), dont la seule dépendance, PyYAML, est épinglée dans
+`requirements-dev.txt` : `python3 -m pip install -r requirements-dev.txt`.
 Aucun autre service (PostgreSQL, Docker, Redis) n'est requis : la base de dev est PGlite (PostgreSQL en WASM),
 persistée dans `apps/api/.data/dev-db`.
 
@@ -84,7 +86,9 @@ pnpm build; pnpm test:e2e
 ```
 
 Les contrôles Python se lancent avec `python3 scripts/ci/test_check_ticket_hygiene.py` et
-`python3 scripts/ci/check_decision_ids.py docs/decisions/JOURNAL.md`.
+`python3 scripts/ci/check_decision_ids.py docs/decisions/JOURNAL.md` ; le backlog avec
+`python3 scripts/backlog/test_validate_backlog.py` et
+`python3 scripts/backlog/validate_backlog.py docs/backlog/BACKLOG_BETA.yaml [--summary]`.
 
 ## Dépannage
 
