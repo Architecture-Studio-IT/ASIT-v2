@@ -93,3 +93,7 @@ Ce fichier est la mémoire des décisions du projet. Il est lu par tous les agen
 - Décision : labels `type:story`, `type:task`, `type:bug`, `type:epic` et `area:docs`, `area:ci`, `area:infra`, `area:backend`, `area:frontend`, `area:desktop`, `area:data`, `area:catalog`, `area:design` (la stack n'étant pas choisie, les zones sont génériques ; A3/A5 pourront en ajouter).
 - Alternatives écartées : labels spécifiques à une techno.
 - Conséquences : les modèles d'issues appliquent automatiquement le label `type:*`.
+
+## DEC-0008 — Doublon
+- Date : 2026-12-16
+- Statut : Active
