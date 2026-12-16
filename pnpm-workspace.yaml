@@ -1,0 +1,54 @@
+packages:
+  - apps/*
+  - packages/*
+  - e2e
+  - scripts/arch
+
+# Versions exactes de tous les outils et bibliothèques (référencées par `catalog:` dans les package.json).
+catalog:
+  typescript: 6.0.3
+  vitest: 5.1.2
+  '@vitest/coverage-v8': 5.1.2
+  vite: 8.4.4
+  '@vitejs/plugin-react': 6.3.1
+  react: 19.3.1
+  react-dom: 19.3.1
+  '@types/react': 19.3.4
+  '@types/react-dom': 19.3.0
+  '@testing-library/react': 16.3.3
+  '@testing-library/dom': 10.4.2
+  jsdom: 29.1.1
+  zod: 4.6.7
+  fastify: 5.12.10
+  '@types/node': 24.19.5
+  tsx: 4.23.16
+  tsdown: 0.23.10
+  drizzle-orm: 0.45.4
+  drizzle-kit: 0.31.11
+  '@electric-sql/pglite': 0.6.3
+  electron: 45.7.0
+  electron-vite: 6.0.0
+  electron-builder: 26.18.0
+  '@playwright/test': 1.66.0
+  '@axe-core/playwright': 4.14.1
+  dependency-cruiser: 18.9.1
+
+minimumReleaseAgeExclude:
+  - '@turbo/darwin-64@2.11.16'
+  - '@turbo/darwin-arm64@2.11.16'
+  - '@turbo/linux-64@2.11.16'
+  - '@turbo/linux-arm64@2.11.16'
+  - '@turbo/windows-64@2.11.16'
+  - '@turbo/windows-arm64@2.11.16'
+  - turbo@2.11.16
+
+# Scripts de build autorisés (pnpm bloque les autres) : seuls les binaires esbuild en ont besoin.
+# Le binaire Electron est téléchargé par le `postinstall` de apps/desktop (electron 45 n'a plus de script d'installation).
+allowBuilds:
+  esbuild: true
+  electron-winstaller: false
+  tsdown: false
+
+permissions:
+  tsdown:
+    skills: false

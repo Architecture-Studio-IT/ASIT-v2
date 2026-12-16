@@ -1,0 +1,34 @@
+{
+  "name": "@asit/desktop",
+  "version": "0.0.0",
+  "private": true,
+  "description": "ASIT — Architect Studio IT",
+  "author": "Architecture Studio IT",
+  "main": "./out/main/index.js",
+  "scripts": {
+    "postinstall": "install-electron",
+    "dev": "electron-vite dev",
+    "build": "electron-vite build",
+    "package": "electron-vite build && electron-builder",
+    "test": "vitest run --passWithNoTests",
+    "test:unit": "vitest run --passWithNoTests --exclude \"**/*.int.test.*\"",
+    "test:int": "vitest run --passWithNoTests .int.test.",
+    "test:coverage": "vitest run --passWithNoTests --coverage",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@asit/application": "workspace:*",
+    "@asit/contracts": "workspace:*",
+    "@asit/platform-desktop": "workspace:*",
+    "@asit/presenters": "workspace:*",
+    "@asit/ui-react": "workspace:*",
+    "@types/node": "catalog:",
+    "@vitest/coverage-v8": "catalog:",
+    "electron": "catalog:",
+    "electron-builder": "catalog:",
+    "electron-vite": "catalog:",
+    "typescript": "catalog:",
+    "vite": "catalog:",
+    "vitest": "catalog:"
+  }
+}

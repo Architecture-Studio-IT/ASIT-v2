@@ -1,0 +1,62 @@
+name: cd
+
+# CD minimale : à chaque push sur main, construit les artefacts (web, api, installeur Windows non signé)
+# et les publie comme artefacts du workflow. Le déploiement réel de la bêta est un ticket à part.
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cd-main
+  cancel-in-progress: false
+
+env:
+  CI: 'true'
+  TURBO_TELEMETRY_DISABLED: '1'
+
+jobs:
+  build-artifacts:
+    name: build-artifacts
+    if: github.event_name == 'push'
+    runs-on: [self-hosted, asit]
+    timeout-minutes: 30
+    env:
+      electron_config_cache: ${{ github.workspace }}/../.cache/electron
+      ELECTRON_BUILDER_CACHE: ${{ github.workspace }}/../.cache/electron-builder
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Build (api, web, desktop)
+        run: pnpm build
+      - name: Installeur desktop Windows (NSIS, non signé)
+        run: pnpm package:desktop
+
+      - name: Artefact web (fichiers statiques)
+        uses: actions/upload-artifact@v7
+        with:
+          name: web-dist-${{ github.sha }}
+          path: apps/web/dist
+          retention-days: 14
+      - name: Artefact api (bundle, migrations SQL, manifeste)
+        uses: actions/upload-artifact@v7
+        with:
+          name: api-bundle-${{ github.sha }}
+          path: |
+            apps/api/dist
+            apps/api/drizzle
+            apps/api/package.json
+          retention-days: 14
+      - name: Artefact desktop (installeur Windows non signé)
+        uses: actions/upload-artifact@v7
+        with:
+          name: desktop-win-x64-${{ github.sha }}
+          path: apps/desktop/release/*.exe
+          retention-days: 14

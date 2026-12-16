@@ -1,0 +1,99 @@
+# Environnement de développement (Windows)
+
+Tout fonctionne sous Windows 11 (PowerShell ou git-bash) **sans Docker**. Les versions ci-dessous sont épinglées
+(`.node-version`, `packageManager` du `package.json` racine, `pnpm-lock.yaml`) : ne les changez que par une décision
+du journal (`docs/decisions/JOURNAL.md`).
+
+## Prérequis
+
+| Outil | Version | Installation |
+|---|---|---|
+| Git for Windows | récent (≥ 2.45) | <https://git-scm.com/download/win> |
+| Node.js | **24.14.1** (fichier `.node-version`) | installeur officiel ou `fnm` / `nvm-windows` |
+| pnpm | **12.29.0** (champ `packageManager`) | `npm install -g pnpm@12.29.0` (ou `corepack enable` dans un terminal administrateur) |
+| GitHub CLI `gh` | récent | `winget install GitHub.cli`, puis `gh auth login` |
+
+Python 3 (≥ 3.10) n'est nécessaire que pour les contrôles `scripts/ci/*.py` (journal des décisions, hygiène des PR).
+Aucun autre service (PostgreSQL, Docker, Redis) n'est requis : la base de dev est PGlite (PostgreSQL en WASM),
+persistée dans `apps/api/.data/dev-db`.
+
+## Installation (une commande)
+
+```powershell
+git clone https://github.com/Architecture-Studio-IT/ASIT-v2.git
+cd ASIT-v2
+pnpm install
+```
+
+`pnpm install` installe tout le monorepo au lockfile et télécharge le binaire Electron (script `postinstall` de
+`apps/desktop`, mis en cache dans `%LOCALAPPDATA%\electron\Cache`). Les scripts d'installation des autres
+dépendances sont bloqués par pnpm, sauf `esbuild` (liste `allowBuilds` de `pnpm-workspace.yaml`).
+
+Pour les tests e2e web, installez une fois le navigateur Playwright :
+
+```powershell
+pnpm --filter @asit/e2e run install-browsers
+```
+
+Variables d'environnement : copiez `.env.example` en `.env` si besoin (toutes ont une valeur par défaut). Aucun secret
+ne se commite.
+
+## Lancer l'application
+
+| Commande | Effet |
+|---|---|
+| `pnpm dev` (= `pnpm dev:web`) | API (<http://127.0.0.1:3000>, migrations appliquées sur PGlite) + web Vite (<http://127.0.0.1:5173>, proxy `/api`) |
+| `pnpm dev:api` | API seule |
+| `pnpm dev:desktop` | API + Electron en développement (electron-vite) |
+| `pnpm build` | Compile `apps/api` (`dist/`), `apps/web` (`dist/`) et `apps/desktop` (`out/`) |
+| `pnpm package:desktop` | Installeur Windows NSIS non signé dans `apps/desktop/release/` |
+
+## Tests et qualité
+
+| Commande | Effet |
+|---|---|
+| `pnpm check` | `format:check` + `lint` + `typecheck` + `test` : **à lancer avant toute PR** |
+| `pnpm test` / `test:unit` / `test:int` | Vitest : tout / `*.test.ts` seuls / `*.int.test.ts` seuls |
+| `pnpm test:coverage` | Idem avec couverture ; seuils bloquants : `domain` 90 %, `application` 85 %, `presenters` 80 % |
+| `pnpm test:e2e:web` | Playwright (Chromium + axe) sur `apps/web` ; **requiert `pnpm build`** |
+| `pnpm test:e2e:desktop` | Playwright `_electron` : la fenêtre démarre et affiche l'accueil ; **requiert `pnpm build`** |
+| `pnpm test:e2e` | Les deux e2e à la suite |
+| `pnpm lint` | ESLint (règles typées) + `lint:arch` |
+| `pnpm lint:arch` | dependency-cruiser : règles de dépendances de l'architecture (`.dependency-cruiser.cjs`) |
+| `pnpm format` / `pnpm format:check` | Prettier écrit / vérifie |
+| `pnpm typecheck` | `tsc --noEmit` de chaque paquet (Turborepo) |
+| `pnpm db:generate` | Génère une migration SQL dans `apps/api/drizzle/` depuis le schéma Drizzle |
+| `pnpm db:migrate` / `db:seed` / `db:reset` | Applique les migrations / charge les données de départ / recrée la base de dev |
+
+Les règles de dépendances (« l'UI est remplaçable ») sont prouvées par `scripts/arch/arch-rules.test.ts` : chaque règle
+a un import interdit qui doit être détecté. Si vous ajoutez une règle, ajoutez son cas.
+
+## Où mettre le code
+
+Voir `docs/architecture/STACK_ET_ARCHITECTURE.md` §3 à §5. Chaque paquet expose `src/index.ts` ; les tests sont à côté du
+code (`*.test.ts`, `*.int.test.ts`), les e2e dans `e2e/<web|desktop>/` avec des page objects partagés dans `e2e/pages/`.
+
+## Intégration continue
+
+Voir la section « Comment la CI valide un ticket » de `CLAUDE.md`. Pour reproduire la CI en local :
+
+```powershell
+pnpm install --frozen-lockfile
+pnpm format:check; pnpm lint; pnpm typecheck; pnpm test:coverage
+pnpm build; pnpm test:e2e
+```
+
+Les contrôles Python se lancent avec `python3 scripts/ci/test_check_ticket_hygiene.py` et
+`python3 scripts/ci/check_decision_ids.py docs/decisions/JOURNAL.md`.
+
+## Dépannage
+
+- **`pnpm` : « Accès refusé »** depuis git-bash : un autre `pnpm` d'un dossier protégé passe devant dans le `PATH` ;
+  installez pnpm avec `npm install -g pnpm@12.29.0` et placez son dossier en tête du `PATH`.
+- **« Electron failed to install correctly »** : relancez `pnpm install` (le `postinstall` retélécharge le binaire) ou
+  `node node_modules/.pnpm/electron@*/node_modules/electron/install.js`.
+- **Port 3000, 5173 ou 4173 occupé** : arrêtez le processus (Vite et l'API refusent de changer de port, `strictPort`).
+- **`pnpm install` refuse un script de build** : décidez avec `pnpm approve <paquet>` ou `pnpm approve '!<paquet>'`
+  et commitez `pnpm-workspace.yaml`.
+- **Runner CI sans bureau** : le service Windows du runner tourne en session 0 ; l'e2e desktop cache donc la fenêtre
+  (`ASIT_HIDE_WINDOW=1`, géré par le test).
