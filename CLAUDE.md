@@ -77,16 +77,62 @@ Dépôt : `Architecture-Studio-IT/ASIT-v2`. Project : « ASIT Orga », n°1 (org
   collision d'identifiant avec une PR mergée entre-temps, renumérote ta propre entrée (rebase) avant merge.
 
 ## Stack technique
-À compléter par A3.
+Détail, comparatifs et justifications : `docs/architecture/STACK_ET_ARCHITECTURE.md` (décisions DEC-0009 à DEC-0026 du journal). Toute dérogation passe
+par une nouvelle DEC.
+- Langage : **TypeScript strict partout** (client, serveur, desktop, scripts), Node.js 24 LTS, TypeScript 6.0.
+- Livraison : web (SPA) **et** desktop (Electron) à partir du même code et de la même UI.
+- UI : React 19 + Vite + React Router, Tailwind CSS 4 + shadcn/ui, éditeur de schéma React Flow (`@xyflow/react`),
+  disposition elkjs.
+- Serveur : monolithe modulaire Fastify 5, API REST `/api/v1`, contrats Zod partagés ; collaboration Yjs + Hocuspocus.
+- Données : PostgreSQL 19 + Drizzle ORM ; PGlite (Postgres en WASM) pour les tests et le dev, sans Docker.
+- Auth : Better Auth (sessions en base). Monorepo : pnpm workspaces + Turborepo.
+- Qualité : ESLint + Prettier, dependency-cruiser ; tests Vitest, Playwright (web et desktop), axe-core.
+- Bêta : VPS OVHcloud (France) + Docker Compose (Caddy, app, PostgreSQL). Pas de microservice, broker, Go ni
+  Elasticsearch en bêta.
 
 ## Architecture
-À compléter par A3.
+Hexagonale, détail dans `docs/architecture/STACK_ET_ARCHITECTURE.md` §3 et §4 :
+`domain` (pur) → `application` (cas d'usage + ports) → `presenters` (view-models headless) → `ui-*` (remplaçable) ;
+les adaptateurs (`client-infra`, `diagram-sync`, `importers`, `exporters`, `platform-web`, `platform-desktop`)
+implémentent les ports à la périphérie ; `apps/api` est le serveur ; `apps/web` et `apps/desktop` sont les racines
+de composition.
+
+**Règle d'or : l'UI est remplaçable intégralement.** Toute décision d'interface qui n'est pas du rendu (ce qui est
+affiché, activé, en erreur, sélectionné, l'étape du parcours) vit dans un view-model de `packages/presenters`
+(contrat `getSnapshot()` / `subscribe()`), sans React, DOM ni CSS. Les view-models n'émettent que des **codes** ;
+les textes français sont dans `ui-react`. `ui-react` ne dépend que de `presenters` et `design-tokens`, et seuls
+`apps/web/src/main.*` et `apps/desktop/src/renderer/main.*` importent une UI. Les critères d'acceptation se testent
+au niveau des view-models, en Node.
+
+Autres règles : `domain` n'a aucune dépendance (ni E/S, ni `Date.now()`, ni `Math.random()`) ; le serveur n'importe
+aucun paquet client ; les modules de `apps/api` ne communiquent que par leur `index.ts` ; erreurs attendues en
+`Result<T, E>`. Les règles sont vérifiées par `pnpm lint:arch` (dependency-cruiser) : une violation fait échouer la CI.
 
 ## Arborescence
-À compléter par A3.
+Détail et conventions de nommage : `docs/architecture/STACK_ET_ARCHITECTURE.md` §5.
+- `apps/api` (serveur Fastify), `apps/web` (racine web), `apps/desktop` (Electron : `src/main`, `src/preload`,
+  `src/renderer`).
+- `packages/` : `domain`, `contracts`, `application`, `presenters`, `design-tokens`, `ui-react`, `diagram-sync`,
+  `client-infra`, `importers`, `exporters`, `platform-web`, `platform-desktop`, `test-kit`, `ui-probe` (paquets
+  `@asit/<nom>`).
+- `e2e/` (Playwright, projets `web` et `desktop`), `deploy/` (Compose, Caddy, sauvegardes), `scripts/ci/`,
+  `docs/` (`analyse/`, `architecture/`, `decisions/`, `rgpd/`).
+- Tests à côté du code : `*.test.ts` (unitaire), `*.int.test.ts` (intégration) ; e2e dans `e2e/<web|desktop>/`.
+- Nommage : fichiers en `kebab-case` avec suffixe de rôle, `PascalCase` pour types/classes, ports sans préfixe `I`.
 
 ## Commandes (install / test / lint / build)
-À compléter par A3 (puis A4).
+Noms standard définis dans `docs/architecture/STACK_ET_ARCHITECTURE.md` §7. **Ils seront implémentés par le ticket #5 (A4)** : tant qu'il n'est pas
+mergé, ces commandes n'existent pas encore ; ne pas les inventer autrement.
+- `pnpm install` ; `pnpm dev` (= `dev:web`), `pnpm dev:api`, `pnpm dev:desktop`
+- `pnpm build` ; `pnpm package:desktop`
+- `pnpm test`, `pnpm test:unit`, `pnpm test:int`, `pnpm test:coverage`
+- `pnpm test:e2e`, `pnpm test:e2e:web`, `pnpm test:e2e:desktop` (requièrent `pnpm build`)
+- `pnpm lint`, `pnpm lint:arch`, `pnpm format`, `pnpm format:check`, `pnpm typecheck`
+- `pnpm check` (`format:check` + `lint` + `typecheck` + `test`) : **à lancer avant toute PR**
+- `pnpm db:generate`, `pnpm db:migrate`, `pnpm db:seed`, `pnpm db:reset`
+
+Tout fonctionne sous Windows (git-bash, PowerShell) sans Docker. Contrôle du journal :
+`python3 scripts/ci/check_decision_ids.py docs/decisions/JOURNAL.md`.
 
 ## Synchronisation Blame
 - Le Project n°1 est synchronisé avec Blame : **ne pas renommer** les statuts (Backlog, Ready, In progress,

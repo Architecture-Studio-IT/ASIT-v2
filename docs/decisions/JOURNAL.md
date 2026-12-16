@@ -93,3 +93,165 @@ Ce fichier est la mémoire des décisions du projet. Il est lu par tous les agen
 - Décision : labels `type:story`, `type:task`, `type:bug`, `type:epic` et `area:docs`, `area:ci`, `area:infra`, `area:backend`, `area:frontend`, `area:desktop`, `area:data`, `area:catalog`, `area:design` (la stack n'étant pas choisie, les zones sont génériques ; A3/A5 pourront en ajouter).
 - Alternatives écartées : labels spécifiques à une techno.
 - Conséquences : les modèles d'issues appliquent automatiquement le label `type:*`.
+
+## DEC-0009 — TypeScript partout, livraison web et desktop, Node 24 LTS
+- Date : 2026-12-16
+- Statut : Active
+- Ticket : #4
+- Contexte : exigences utilisateur E1 (web et desktop, maximum de code partagé), E3 (agents IA) et E5 (petite équipe). Le plan 2026 prévoyait TypeScript côté front et Go côté back ; l'équipe ne connaît pas Go. Défaut Q1 d'A1 remplacé par le choix utilisateur du 2026-12-16.
+- Décision : TypeScript strict dans tout le dépôt (client, serveur, desktop, scripts), sur Node.js 24 LTS. L'application est livrée en web (SPA) et en desktop à partir du même code applicatif et de la même UI. Détail : `docs/architecture/STACK_ET_ARCHITECTURE.md` §2.1 (score 53/55) et §9 (exigence 1).
+- Alternatives écartées : TypeScript + Go (37), TypeScript + Rust/Tauri (33).
+- Conséquences : le domaine est partagé entre client et serveur ; plus de 95 % du code client est commun au web et au desktop.
+
+## DEC-0010 — Architecture hexagonale, view-models headless, contrôle des dépendances en CI
+- Date : 2026-12-16
+- Statut : Active
+- Ticket : #4
+- Contexte : exigence E2 (UI séparée et remplaçable intégralement) ; la maquette change pendant la bêta (v2 le 28/02/2027, v3 le 30/04/2027).
+- Décision : couches `domain` → `application` (cas d'usage + ports) → `presenters` (view-models headless, contrat `getSnapshot`/`subscribe`) → `ui-*` ; adaptateurs à la périphérie. Les view-models n'émettent que des codes ; les textes sont dans l'UI. Les règles (§4) sont contrôlées par pnpm strict et dependency-cruiser (`pnpm lint:arch`) ; un paquet `ui-probe` prouve qu'une seconde UI se branche sans rien d'autre que `presenters`. Détail : §3.2, §3.3, §4.
+- Alternatives écartées : MVC classique avec logique dans les composants ; état d'écran dans des hooks React ; eslint-plugin-boundaries et règles Nx (moins complets que dependency-cruiser).
+- Conséquences : les critères d'acceptation se testent au niveau des view-models, en Node, sans DOM. Remplacer l'UI revient à créer `packages/ui-<x>` et à changer deux lignes de montage. A4 doit reprendre les noms de règles du §4.
+
+## DEC-0011 — Desktop avec Electron
+- Date : 2026-12-16
+- Statut : Active
+- Ticket : #4
+- Contexte : exigence E1 ; besoin d'un logiciel lourd avec un seul outil d'e2e et sans second langage.
+- Décision : shell desktop Electron (electron-vite, electron-builder). Le renderer est le bundle local de l'application web (protocole `app://`), main et preload en TypeScript, IPC à liste fermée validée par Zod, `contextIsolation` et `sandbox` actifs. Bêta sur Windows x64 (NSIS) et Linux (AppImage) ; macOS hors bêta. Détail : §2.2, §3.6, §3.7.
+- Alternatives écartées : Tauri 2 (Rust inconnu de l'équipe, rendu dépendant de la WebView de l'OS, second outil d'e2e) ; PWA installable seule (éliminée par E1).
+- Conséquences : binaire d'environ 100 Mo et surface d'attaque à durcir ; Playwright pilote Electron (spike validé) donc un seul outil d'e2e. La signature de code Windows relève du ticket #9.
+
+## DEC-0012 — React 19 + Vite (SPA) + React Router, Tailwind CSS 4 + shadcn/ui, jetons de design
+- Date : 2026-12-16
+- Statut : Active
+- Ticket : #4
+- Contexte : application derrière authentification (ni SEO ni SSR utiles), équipe qui connaît React, exigence E2.
+- Décision : SPA React 19 avec Vite et React Router (mode SPA) ; kit Tailwind CSS 4 + shadcn/ui (Radix) pour l'accessibilité clavier/ARIA ; couleurs, typographie et espacements de `DESIGN.md` dans le paquet `design-tokens`, source unique de la charte. Détail : §2.3.
+- Alternatives écartées : Next.js (mêle UI et accès aux données, contredit E2, pas de WebSocket), Vue/Nuxt, Svelte/SvelteKit, TanStack Router, MUI, Mantine.
+- Conséquences : le même bundle se charge dans Electron et se sert en statique sur le web ; passer à un autre framework reste possible sans toucher au cœur.
+
+## DEC-0013 — Éditeur de schéma : React Flow, elkjs, exports rendus depuis le modèle
+- Date : 2026-12-16
+- Statut : Active
+- Ticket : #4
+- Contexte : le prototype utilisait Konva (canvas), peu accessible et opaque pour les tests ; besoin de disposition automatique (F04) et d'exports identiques quelle que soit l'UI.
+- Décision : `@xyflow/react` (React Flow, MIT, nœuds DOM) pour l'écran ; disposition automatique par elkjs derrière le port `LayoutEngine` ; exports SVG/PNG générés depuis le modèle du domaine par un moteur de rendu SVG en TypeScript pur (`packages/exporters`), jamais par capture du DOM. Détail : §2.4.
+- Alternatives écartées : Konva/react-konva, JointJS, tldraw (licence de production), dagre (pas de zones), html-to-image.
+- Conséquences : accessibilité clavier et sélecteurs Playwright stables ; exports déterministes testables par snapshot ; risque de performance au-delà de 300 nœuds suivi au §10.
+
+## DEC-0014 — Collaboration temps réel : Yjs + Hocuspocus derrière un port
+- Date : 2026-12-16
+- Statut : Active
+- Ticket : #4
+- Contexte : fonctionnalité F11 (édition simultanée, présence) ; spike validé le 2026-12-16 (deux clients, persistance).
+- Décision : Yjs (CRDT) côté client et Hocuspocus (MIT, auto-hébergé) monté dans le processus Fastify (`/collab`). Le document Yjs n'est jamais exposé au domaine : le port `DiagramDocument` manipule des objets du domaine ; `RestDiagramDocument` implémente le même port en mode dégradé (niveau (a) de Q2). Détail : §2.5, §3.4.
+- Alternatives écartées : Liveblocks (SaaS hors UE), Automerge, WebSocket maison « dernier écrit gagne ».
+- Conséquences : principal risque de délai (échéance du 15/02/2027, §10) ; si F11 n'est pas démontrable fin janvier 2027, une nouvelle DEC livrera le niveau (a).
+
+## DEC-0015 — Backend : monolithe modulaire Fastify ; microservices, broker, Elasticsearch, Go et Redis reportés
+- Date : 2026-12-16
+- Statut : Active
+- Ticket : #4
+- Contexte : exigence E5 ; le plan 2026 prévoyait microservices, orchestrateur, broker, Elasticsearch et un scrapper Go.
+- Décision : un monolithe modulaire Fastify 5, API REST `/api/v1` validée par des contrats Zod partagés (`packages/contracts`), modules isolés (`identity`, `projects`, `diagrams`, `collaboration`, `validation`, `catalog`, `feedback`, `telemetry`, `privacy`, `admin`…). Pas de microservice, de broker, de Redis, de Go ni d'Elasticsearch en bêta ; les tâches planifiées passent par croner en processus, de façon idempotente. Détail : §2.6, §2.13.
+- Alternatives écartées : Hono, NestJS, Next.js Route Handlers, Go (chi), tRPC.
+- Conséquences : un seul déploiement ; réévaluation si la charge ou l'équipe est multipliée par 3, en cas de jobs longs ou multi-instances, ou à l'ouverture de F30. Le scrapper Icecat reste dans `ASIT-web-scrapper`.
+
+## DEC-0016 — PostgreSQL 19 + Drizzle ORM, PGlite pour les tests et le dev
+- Date : 2026-12-16
+- Statut : Active
+- Ticket : #4
+- Contexte : exigence E4 (tests sous Windows sans Docker, le démon Docker n'étant pas garanti sur le runner) ; PostgreSQL est le choix historique de l'équipe.
+- Décision : PostgreSQL 19 en production, Drizzle ORM (schéma en TypeScript, migrations SQL versionnées par `drizzle-kit generate`), PGlite (PostgreSQL 19 en WASM) pour les tests d'intégration et le dev local (`.data/dev-db`). Identifiants UUID v7 via le port `IdGenerator` ; autorisation dans les cas d'usage plutôt que Row Level Security. Un job CI optionnel rejoue les tests sur un vrai PostgreSQL 19. Détail : §2.7, §8.
+- Alternatives écartées : Prisma 7 (PGlite non officiel), Kysely, SQLite côté serveur, Testcontainers.
+- Conséquences : risque d'écart PGlite / serveur suivi au §10 ; une divergence constatée rend le job PostgreSQL obligatoire.
+
+## DEC-0017 — Recherche catalogue avec PostgreSQL pg_trgm et plein texte
+- Date : 2026-12-16
+- Statut : Active
+- Ticket : #4
+- Contexte : le catalogue de la bêta est un jeu limité, saisi ou importé, daté et sourcé (F14, Q6), soit des milliers de lignes au plus.
+- Décision : recherche par `pg_trgm` et plein texte `french` dans PostgreSQL, derrière le port `CatalogSearch`. Détail : §2.8.
+- Alternatives écartées : Elasticsearch (JVM, second stockage, licence), Meilisearch.
+- Conséquences : réévaluation au-delà de 100 000 références ou pour une recherche à facettes avancée (F30) ; le port permet de remplacer le moteur sans toucher aux cas d'usage.
+
+## DEC-0018 — Authentification : Better Auth, sessions en base
+- Date : 2026-12-16
+- Statut : Active
+- Ticket : #4
+- Contexte : besoin d'un testeur identifiable (F19-F21) avec vérification d'email, réinitialisation et sessions révocables ; le plan 2026 prévoyait JWT 15 min / 7 j + bcrypt.
+- Décision : Better Auth (auto-hébergé, dans le processus Fastify, adaptateur Drizzle) avec sessions en base : cookie httpOnly sur le web, jeton bearer chiffré par `safeStorage` sur le desktop ; hachage scrypt ; liens de confirmation signés à 7 jours. Encapsulé dans le module `identity`, aucun autre module ne l'importe. Détail : §2.11, §3.7.
+- Alternatives écartées : sessions maison, Auth.js, Clerk/Supabase Auth (SaaS), Keycloak.
+- Conséquences : bibliothèque jeune et très active, versions figées ; réévaluation en cas de faille ou de rupture majeure (§10) ; 2FA ajouté par plugin après la bêta.
+
+## DEC-0019 — Monorepo pnpm + Turborepo, ESLint + Prettier, TypeScript 6.0
+- Date : 2026-12-16
+- Statut : Active
+- Ticket : #4
+- Contexte : les frontières d'architecture doivent être vérifiables mécaniquement ; typescript-eslint 8.76 exige TypeScript `>=4.8.4 <6.1.0`.
+- Décision : pnpm workspaces (dépendances strictes, donc aucune dépendance fantôme) et Turborepo ; paquets internes consommés en source TypeScript (« just-in-time packages ») ; ESLint (flat config) + typescript-eslint + Prettier ; dependency-cruiser pour les frontières ; TypeScript 6.0 en mode `strict` + `noUncheckedIndexedAccess` + `exactOptionalPropertyTypes`. Détail : §2.9, §5.
+- Alternatives écartées : npm workspaces seuls, Nx, Biome, eslint-plugin-boundaries, TypeScript 7.
+- Conséquences : passage à TypeScript 7 par une nouvelle DEC quand typescript-eslint le supportera.
+
+## DEC-0020 — Tests : Vitest, Playwright (web et desktop), axe-core
+- Date : 2026-12-16
+- Statut : Active
+- Ticket : #4
+- Contexte : exigence E4 (tests sous Windows sans Docker) et règle « chaque ticket livre ses tests ».
+- Décision : Vitest pour les unitaires, l'intégration et les view-models (environnement `node`) ; Testing Library + jsdom pour des tests de composants légers ; Playwright pour l'e2e web et desktop (`_electron`) avec les mêmes page objects ; `@axe-core/playwright` pour l'accessibilité ; PGlite pour la base. Détail : §2.10, §6.
+- Alternatives écartées : Jest, Cypress, WebdriverIO + wdio-electron-service (repli documenté), Testcontainers, Vitest browser mode.
+- Conséquences : l'API `_electron` de Playwright est expérimentale (risque suivi au §10, versions figées).
+
+## DEC-0021 — Hébergement OVHcloud (France) et distribution desktop
+- Date : 2026-12-16
+- Statut : Active
+- Ticket : #4
+- Contexte : contradiction C09 / question Q3 sur le fournisseur d'hébergement ; contrainte RGPD d'un hébergement en France ; équipe qui connaît Docker Compose.
+- Décision : un VPS OVHcloud en France exécute Docker Compose (Caddy pour TLS 1.3 et HSTS, une image applicative unique, PostgreSQL 19) ; sauvegarde quotidienne chiffrée vers OVHcloud Object Storage (rétention 8 semaines) ; domaine à acheter par l'équipe. Le desktop est distribué par GitHub Releases + electron-updater. Détail : §2.12, §8.
+- Alternatives écartées : Clever Cloud, Scaleway Serverless Containers (WebSockets longues mal gérées).
+- Conséquences : VPS unique (point de défaillance, RPO 24 h, RTO 4 h) ; DPA du fournisseur à signer avant la bêta ; le web reste le canal principal tant que l'installeur Windows n'est pas signé (ticket #9) ; le déploiement réel est un ticket du backlog (A5).
+
+## DEC-0022 — Observabilité et télémétrie internes, retours bêta
+- Date : 2026-12-16
+- Statut : Active
+- Ticket : #4
+- Contexte : exigences officielles de la bêta : testeur identifiable, mesures d'usage nominatives (F20), retours intégrés (F19), export figé (F21), RGPD.
+- Décision : logs pino JSON, sonde `GET /api/v1/health`, événements d'usage et erreurs client dans la table interne `usage_events` (schéma Zod fermé, envoi par lots, uniquement après acceptation de la charte), retours dans `feedback` (id `FB-<n>`), export figé par `pnpm --filter @asit/api beta:export` avec somme SHA-256. Aucun traceur ni SaaS d'erreurs tiers ; aucun contenu de schéma dans la télémétrie. Détail : §3.8, §3.9.
+- Alternatives écartées : Sentry, PostHog ou autres outils SaaS.
+- Conséquences : pas de bandeau cookies (seul un cookie technique de session) ; conservation : journaux 12 mois, comptes inactifs 24 mois ; registre des traitements à produire (ticket RGPD du backlog, A5).
+
+## DEC-0023 — Import et export : bibliothèques et ordre de livraison
+- Date : 2026-12-16
+- Statut : Active
+- Ticket : #4
+- Contexte : fonctionnalités F03 (import CSV/XLSX), F15, F16 et F18 (exports) ; Q8 fixe la priorité des formats.
+- Décision : CSV papaparse, XLSX read-excel-file (import) et write-excel-file (export), SVG/PNG par moteur maison (pur TS, PNG par rastérisation), PPTX pptxgenjs, PDF jsPDF + svg2pdf.js, JSON versionné. Toutes les conversions s'exécutent côté client, la sauvegarde passe par le port `FileSaver`. Ordre : XLSX + PNG/SVG, puis PPTX, puis PDF. Fichiers importés limités à 10 Mo, CSV et XLSX seulement, aucune exécution de formules. Détail : §2.14, §3.7.
+- Alternatives écartées : exceljs et pdf-lib (peu maintenus), SheetJS npm (obsolète, failles connues), html-to-image.
+- Conséquences : mêmes exports dans le navigateur et dans Electron ; licences toutes permissives (MIT).
+
+## DEC-0024 — Objectifs de charge, mobile et hors-ligne
+- Date : 2026-12-16
+- Statut : Active
+- Ticket : #4
+- Contexte : question Q11 (volumes inconnus), Q10 (hors-ligne) et périmètre mobile ; besoin d'objectifs vérifiables.
+- Décision : objectifs chiffrés pour la bêta (≥ 60 comptes, 20 utilisateurs simultanés dont 5 éditeurs sur un même schéma, 300 nœuds / 500 liens fluides, calculs du domaine sur 1 000 nœuds en moins de 50 ms, import de 1 000 lignes en moins de 3 s, recherche catalogue sous 50 ms au p95 sur 5 000 références, RPO 24 h / RTO 4 h). Mobile limité à la page de validation externe (F08). Pas de mode hors-ligne en bêta, l'architecture (ports `DiagramDocument`, `KeyValueStore`) le permet ensuite. Détail : §3.10, §9.
+- Alternatives écartées : pas d'objectif chiffré ; application mobile complète ; hors-ligne en bêta.
+- Conséquences : chaque objectif a une vérification (bench Vitest, scénario Playwright, test d'intégration) à planifier dans le backlog ; un échec de l'objectif des 300 nœuds déclenche l'étude d'un rendu canvas dans `ui-react` (§10).
+
+## DEC-0025 — Autres questions d'A1 §9 : règles par défaut appliquées
+- Date : 2026-12-16
+- Statut : Active
+- Ticket : #4
+- Contexte : A1 a listé des questions ouvertes (Q1-Q19) sans réponse humaine disponible, le mode étant non interactif.
+- Décision : les règles par défaut proposées par A1 sont appliquées pour toute question non tranchée par une DEC propre (Q1 est remplacée par le choix utilisateur, DEC-0009 ; Q2 niveau (a) conservé en mode dégradé, DEC-0014 ; Q3 → DEC-0021 ; Q6 catalogue limité et sourcé, DEC-0017 ; Q8 ordre des exports, DEC-0023 ; Q10 hors-ligne exclu, DEC-0024 ; Q11 objectifs, DEC-0024 ; Q19 aucune donnée nominative dans le dépôt public). Détail : `docs/analyse/01_ANALYSE_ASIT_DOCS.md` §9 et STACK_ET_ARCHITECTURE.md §9.
+- Alternatives écartées : bloquer tant qu'un humain n'a pas répondu (contraire à l'autonomie des agents).
+- Conséquences : un humain peut remplacer n'importe laquelle de ces règles par une nouvelle DEC ; les jeux de données fictifs (« Groupe Norvane ») restent la seule donnée du dépôt public.
+
+## DEC-0026 — Commandes standard du dépôt
+- Date : 2026-12-16
+- Statut : Active
+- Ticket : #4
+- Contexte : les agents doivent lancer les mêmes commandes partout, sous Windows (git-bash, PowerShell) et sur le runner self-hosted, sans Docker.
+- Décision : noms imposés à A4 (ticket #5) dans le `package.json` racine : `pnpm install`, `dev`, `dev:web`, `dev:api`, `dev:desktop`, `build`, `package:desktop`, `test`, `test:unit`, `test:int`, `test:coverage`, `test:e2e`, `test:e2e:web`, `test:e2e:desktop`, `lint`, `lint:arch`, `format`, `format:check`, `typecheck`, `check` (à lancer avant toute PR), `db:generate`, `db:migrate`, `db:seed`, `db:reset`. Détail : §7.
+- Alternatives écartées : laisser A4 choisir les noms ; scripts spécifiques à chaque paquet sans point d'entrée commun.
+- Conséquences : tant que le ticket #5 n'est pas livré, ces commandes n'existent pas ; `CLAUDE.md` les documente comme cibles.
