@@ -26,6 +26,10 @@ jobs:
     if: github.event.pull_request.head.repo.full_name == github.repository || github.event_name == 'push'
     runs-on: [self-hosted, asit]
     timeout-minutes: 30
+    defaults:
+      run:
+        # PowerShell est bloqué par la politique d'exécution du service (scripts .ps1 désactivés) : cmd.
+        shell: cmd
     env:
       # Caches persistants entre les exécutions (le compte de service n'a pas de profil utilisateur utilisable).
       PLAYWRIGHT_BROWSERS_PATH: ${{ github.workspace }}/../.cache/ms-playwright
