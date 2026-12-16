@@ -1,0 +1,28 @@
+name: backlog
+
+# Validation du plan de backlog bêta (docs/backlog/BACKLOG_BETA.yaml) : clés, références, cycles,
+# jalons, priorités et couverture des F-ids (DEC-0035). Léger : ubuntu-latest, sans pnpm.
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  backlog:
+    name: backlog
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.x'
+      - name: Dépendances Python de développement
+        run: python3 -m pip install -r requirements-dev.txt
+      - name: Tests du validateur
+        run: python3 scripts/backlog/test_validate_backlog.py
+      - name: Validation du backlog
+        run: python3 scripts/backlog/validate_backlog.py docs/backlog/BACKLOG_BETA.yaml --summary

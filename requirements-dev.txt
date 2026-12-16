@@ -1,0 +1,3 @@
+# Dépendances Python de développement (contrôles scripts/), versions exactes (DEC-0035).
+# Installation : python3 -m pip install -r requirements-dev.txt
+PyYAML==6.0.3

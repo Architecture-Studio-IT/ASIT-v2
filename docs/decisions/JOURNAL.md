@@ -294,7 +294,7 @@ Ce fichier est la mémoire des décisions du projet. Il est lu par tous les agen
 
 ## DEC-0031 — Protection de la branche `main`
 - Date : 2026-12-16
-- Statut : Active
+- Statut : Remplacée par DEC-0036
 - Ticket : #5
 - Contexte : le brief demande des checks requis (`ci`, `decision-journal`, `ticket-hygiene`), une PR obligatoire, pas de force-push, et un contournement possible par l'administrateur ; les agents mergent eux-mêmes en squash.
 - Décision : protection de `main` par l'API : checks requis `ci`, `decision-journal`, `ticket-hygiene` (non « strict » : une branche n'a pas à être à jour pour merger, afin d'éviter les rebases en chaîne entre agents), PR obligatoire avec **0 approbation** requise (les agents travaillent seuls), historique linéaire, force-push et suppression interdits, conversations non bloquantes, `enforce_admins: false` pour que l'administrateur garde le contournement. La sortie de `GET /branches/main/protection` est conservée dans le statut A4.
@@ -309,3 +309,48 @@ Ce fichier est la mémoire des décisions du projet. Il est lu par tous les agen
 - Décision : `.github/workflows/cd.yml` (push sur `main`, runner `[self-hosted, asit]`, permissions en lecture) construit puis publie trois artefacts conservés 14 jours : `web-dist-<sha>` (fichiers statiques), `api-bundle-<sha>` (bundle `tsdown`, migrations SQL, `package.json`) et `desktop-win-x64-<sha>` (installeur NSIS non signé, la signature relevant du ticket #9). Le Dockerfile, le `docker-compose.beta.yml` et le Caddyfile de §8 ne sont pas livrés ici faute de moyen de les vérifier : ticket de suite : #12 (lié au #5). L'AppImage Linux (job ubuntu) est également reportée.
 - Alternatives écartées : écrire un Dockerfile non vérifié ; ajouter un runner Linux ou WSL au runner ; publier directement sur GitHub Releases (réservé au futur ticket de distribution).
 - Conséquences : aucune image n'est publiée tant que le ticket Docker n'est pas fait ; un testeur peut récupérer l'installeur Windows depuis les artefacts d'un run (non signé : avertissement SmartScreen, DEC-0021).
+
+## DEC-0033 — Jalons de la bêta : M1 à M5
+- Date : 2026-12-16
+- Statut : Active
+- Ticket : #6
+- Contexte : le brief A5 demande des milestones GitHub datés, cohérents avec le calendrier de la Track (A1 §2.2 et §8) : version testable visée au 15/02/2027 (Q5), confirmation écrite du 15 au 26/02, début du bêta-test le 01/03, maquettes v2 (28/02) et v3 (30/04), clôture de la collecte au plus tard le 11/05 ; DEC-0014 exige que F11 soit démontrable fin janvier.
+- Décision : cinq jalons, chacun avec une date d'échéance : **M1 Fondations** (2027-01-10, socle, design system, comptes, projets), **M2 Cœur fonctionnel** (2027-02-01, import, éditeur, complétude, collaboration, versions, différences, catalogue, premiers exports, environnement bêta déployé), **M3 Bêta interne** (2027-02-15, parcours S1 complet prouvé par l'e2e US-081, base de la confirmation écrite), **M4 Bêta-test** (2027-03-01, ouverture : sécurité, charge, restauration, guide testeur, desktop publié), **M5 Bêta en cours** (2027-05-11, reports des maquettes v2/v3, souhaitables P2, export figé de clôture). Détail : `docs/backlog/BACKLOG_BETA.md` §2.
+- Alternatives écartées : quatre jalons s'arrêtant au 01/03 (le travail pendant la bêta, maquettes v2/v3 et clôture, n'aurait pas de jalon) ; un jalon par sprint de deux ou trois semaines (le calendrier de la Track est plus parlant pour l'équipe et les évaluateurs) ; viser le 26/02 pour la version testable (aucune marge avant le 01/03).
+- Conséquences : M2 porte 99 points sur trois semaines et suppose au moins trois agents en parallèle ; si M2 glisse, ses P1 passent en M3 avant tout P0. Une story ne peut pas dépendre d'une story d'un jalon plus tardif (vérifié par `validate_backlog.py`). A7 crée les milestones GitHub avec ces titres et dates.
+
+## DEC-0034 — Périmètre de la bêta : couverture des F-ids et reports
+- Date : 2026-12-16
+- Statut : Active
+- Ticket : #6
+- Contexte : A1 §3 classe F01-F30 en « Indispensable », « Souhaitable » et « Après bêta » ; le brief A5 exige que chaque indispensable soit couvert, que chaque souhaitable soit couvert ou explicitement reporté, et que le transverse d'une bêta réelle soit planifié.
+- Décision : (1) les 19 F-ids indispensables (F01-F07, F09-F11, F13, F15-F17, F19-F22, F25) sont couverts par au moins une story P0 ; (2) les 6 souhaitables sont **couverts** : F08 lien sans compte (US-054, US-055, P1, M4), F12 commentaires (US-046, US-047, P2, M5), F14 jeu de références daté et sourcé (US-064 à US-066, **P0** car la liste des composants F13 en dépend), F18 export JSON/CSV (US-077, P2), F23 rôles (US-021, P1), F24 notifications (relance email US-053 P1, liste dans la coquille US-056 P2) ; (3) **reportés après la bêta** : F26 scan réseau, F27 catalogue client, F28 recherche globale Ctrl K, F29 audit/SSO/API publique, F30 scraping et Elasticsearch ; (4) **reports partiels** : « Envoyer au chef de projet » (F15 ; l'utilisateur transmet l'XLSX lui-même, un envoi serveur imposerait le stockage de fichiers), centre de notifications complet (F24), 2FA (DEC-0018), macOS (DEC-0011), hors-ligne (DEC-0024), connecteurs ServiceNow/iTop/GLPI (Q7), import d'un schéma JSON, restauration d'une version antérieure (une cible se crée depuis n'importe quelle version) ; (5) export PDF en P2 (M5) et PPTX en P1 (M4), conformément à l'ordre de DEC-0023 ; (6) transverse planifié : 21 épics, dont design system (EP02), RGPD et pages légales (EP16), retours et télémétrie consentie (EP14), testeurs (EP15), desktop avec mise à jour automatique retenue (EP17, electron-updater de DEC-0021), déploiement, sauvegardes et supervision (EP18), sécurité, charge et accessibilité (EP19), documentation testeurs (EP20), itérations de maquette (EP21).
+- Alternatives écartées : reporter F08 (la page mobile E04m est la seule exigence mobile de la Track, G p. 9) ; reporter F14 (sans prix, l'étape 6 du parcours est vide) ; reporter tout F24 (la relance est une étape de E04) ; livrer le PDF avant la bêta (coût élevé, ordre de DEC-0023).
+- Conséquences : `features` de `BACKLOG_BETA.yaml` porte la priorité A1 de chaque F-id et `deferred_by: DEC-0034` pour les reports ; le validateur refuse un F-id « après bêta » couvert par une story (il faut d'abord une nouvelle DEC). Liste des reports : `docs/backlog/BACKLOG_BETA.md` §9.
+
+## DEC-0035 — Format du backlog et contrôle `validate_backlog.py`
+- Date : 2026-12-16
+- Statut : Active
+- Ticket : #6
+- Contexte : A6 (en parallèle, par lots) détaille les stories et A7 les crée sur GitHub de façon idempotente ; il faut un format unique, stable et vérifiable mécaniquement.
+- Décision : `docs/backlog/BACKLOG_BETA.yaml` est la source de vérité (sections `milestones`, `features`, `epics`, `retired`, `stories`) ; clés stables `US-NNN`, `EPNN`, `MN`, `FNN`, jamais renumérotées ni réutilisées (une clé abandonnée va dans `retired`) ; tailles XS/S/M seulement ; champs facultatifs `areas` (labels `area:*` de DEC-0008) et `issue` (ticket déjà existant, ex. US-111 → #12) ; `detail` vaut `todo`, un texte, un objet ou un chemin `docs/backlog/...md` existant (forme recommandée pour A6 : `docs/backlog/details/US-NNN.md`, une ligne modifiée par story dans le YAML). `scripts/backlog/validate_backlog.py` (stdlib + PyYAML 6.0.3, épinglé dans `requirements-dev.txt`) vérifie : format et unicité des clés, clés YAML dupliquées, références (épic, jalon, F-id, dépendances, fichier de détail), absence de cycle, jalons datés et croissants, une dépendance jamais planifiée plus tard ni de priorité plus basse, features d'une story incluses dans celles de son épic et features d'un épic couvertes, couverture des F-ids indispensables, souhaitables couverts ou reportés, F-ids « après bêta » reportés par une DEC ; `--summary` produit la répartition, les chemins critiques par jalon (points XS=1, S=2, M=3) et la couverture. Tests : `scripts/backlog/test_validate_backlog.py` (unittest, 41 cas dont la validation du vrai fichier). CI : workflow `.github/workflows/backlog.yml` (job `backlog`, ubuntu-latest, sans filtre de chemins) ; Dependabot surveille l'écosystème pip.
+- Alternatives écartées : un fichier par story (difficile à valider globalement, A7 doit tout relire) ; JSON (pas de commentaires, moins lisible) ; parseur YAML maison en stdlib (fragile) ; validateur en TypeScript (exigerait pnpm sur le runner ubuntu, comme pour DEC-0030) ; filtre de chemins sur le workflow (incompatible avec un check requis, qui resterait en attente).
+- Conséquences : toute PR qui modifie le backlog doit passer le validateur ; un développeur qui lance les contrôles Python installe `requirements-dev.txt` (`docs/DEV_SETUP.md`). Les règles de priorité et de jalon le long des dépendances peuvent obliger A6 à remonter la priorité d'une dépendance : c'est voulu (une story P0 ne doit pas attendre un P1).
+
+## DEC-0036 — Protection de `main` : quatre checks requis dont `backlog`
+- Date : 2026-12-16
+- Statut : Active
+- Ticket : #6
+- Contexte : DEC-0031 fixe la protection de `main` avec trois checks requis (`ci`, `decision-journal`, `ticket-hygiene`) ; le backlog devient un fichier partagé modifié par A6 et A7 en parallèle, dont la validité doit être garantie au merge.
+- Décision : la protection de DEC-0031 est reprise à l'identique (PR obligatoire, 0 approbation, checks non « strict », historique linéaire, force-push et suppression interdits, conversations non bloquantes, `enforce_admins: false`), avec un **quatrième check requis : `backlog`** (DEC-0035). Le check est ajouté à la protection juste après le merge de la PR du ticket #6, pour ne bloquer aucune PR ouverte avant que le workflow existe sur `main`.
+- Alternatives écartées : check `backlog` facultatif (A6/A7 pourraient merger un backlog invalide) ; ajouter la validation au job `ci` (runner Windows, Python et PyYAML non garantis dans son environnement) ou au job `decision-journal` (mélange deux contrôles sans rapport).
+- Conséquences : `CLAUDE.md` (section CI) mentionne quatre checks requis ; renommer le job `backlog` exige de mettre à jour la protection dans la même opération.
+
+## DEC-0037 — Signature de l'installeur Windows : story US-107
+- Date : 2026-12-16
+- Statut : Active
+- Ticket : #6
+- Contexte : DEC-0011, DEC-0021 et DEC-0032 renvoient la signature de code Windows au « ticket #9 » ; or `#9` du dépôt est une PR de test fermée (« test: duplicate decision id (do not merge) ») : aucun ticket de signature n'existe.
+- Décision : la signature de l'installeur Windows est planifiée par la story **US-107** (EP17, P1, M4), après la publication sur GitHub Releases (US-106) ; les renvois au « ticket #9 » des décisions précédentes se lisent comme des renvois à US-107 (et à l'issue que A7 créera pour elle).
+- Alternatives écartées : créer dès maintenant une issue hors backlog (le brief A5 interdit de créer d'autres issues que la sienne ; A7 crée toutes les issues du backlog) ; laisser le renvoi erroné.
+- Conséquences : tant que US-107 n'est pas livrée, l'installeur reste non signé et le web reste le canal principal des testeurs (DEC-0021) ; la story nécessite un certificat de signature, donc une action humaine (achat) à prévoir avant M4.

@@ -133,10 +133,11 @@ Installation et prérequis Windows : `docs/DEV_SETUP.md`.
 
 Tout fonctionne sous Windows (git-bash, PowerShell) sans Docker. Versions épinglées : Node 24.14.1, pnpm 12.29.0
 (DEC-0027) ; ajouter une dépendance = ajouter sa version exacte dans `catalog:` de `pnpm-workspace.yaml`. Contrôles Python :
-`python3 scripts/ci/check_decision_ids.py docs/decisions/JOURNAL.md`, `python3 scripts/ci/test_check_ticket_hygiene.py`.
+`python3 scripts/ci/check_decision_ids.py docs/decisions/JOURNAL.md`, `python3 scripts/ci/test_check_ticket_hygiene.py`,
+`python3 scripts/backlog/validate_backlog.py docs/backlog/BACKLOG_BETA.yaml` (prérequis : `python3 -m pip install -r requirements-dev.txt`).
 
 ## Comment la CI valide un ticket
-Trois checks sont **requis** pour merger dans `main` (protection de branche, DEC-0031) :
+Quatre checks sont **requis** pour merger dans `main` (protection de branche, DEC-0036) :
 1. **`ci`** (`.github/workflows/ci.yml`, runner self-hosted `[self-hosted, asit]`) : install au lockfile figé, `format:check`,
    `lint` (ESLint + règles d'architecture), `typecheck`, `test:coverage` (unitaires + intégration, seuils de couverture),
    `build`, e2e web (Playwright + axe), e2e desktop (smoke Electron). Rapports en artefact `test-reports`.
@@ -144,6 +145,8 @@ Trois checks sont **requis** pour merger dans `main` (protection de branche, DEC
    `scripts/`) est modifié, au moins un fichier de test l'est aussi (`*.test.ts`, `*.spec.ts`, `e2e/`, `test_*.py`…).
    Exception : label `no-tests-needed` **et** une ligne `Justification : <au moins 15 caractères>` dans la PR.
 3. **`decision-journal`** (ubuntu) : format et numérotation du journal.
+4. **`backlog`** (ubuntu) : validité du plan de backlog `docs/backlog/BACKLOG_BETA.yaml` (clés, dépendances sans cycle,
+   jalons, priorités, couverture des F-ids ; DEC-0035).
 
 Donc, pour qu'une PR passe : tests dans la même PR, `pnpm check` vert en local, PR liée à un ticket. Les PR venant d'un fork
 ne s'exécutent jamais sur le runner self-hosted (le check `ci` est alors « skipped » : un mainteneur doit repousser la
