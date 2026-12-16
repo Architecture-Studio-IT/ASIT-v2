@@ -1,0 +1,36 @@
+name: ticket-hygiene
+
+# « Chaque ticket livre ses tests » : la PR référence un ticket (`Closes #<n>`) et tout code modifié
+# s'accompagne de tests. Exception : label `no-tests-needed` + ligne « Justification : … » dans la PR.
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened, labeled, unlabeled]
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  ticket-hygiene:
+    name: ticket-hygiene
+    # Les mises à jour automatiques de dépendances n'ont pas de ticket.
+    if: github.actor != 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.x'
+      - name: Tests du contrôle
+        run: python3 scripts/ci/test_check_ticket_hygiene.py
+      - name: Fichiers modifiés par la PR
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: gh api --paginate "repos/${GITHUB_REPOSITORY}/pulls/${PR_NUMBER}/files" --jq '.[].filename' > "${RUNNER_TEMP}/changed-files.txt"
+      - name: Contrôle
+        env:
+          PR_BODY: ${{ github.event.pull_request.body }}
+          PR_LABELS: ${{ join(github.event.pull_request.labels.*.name, ',') }}
+        run: python3 scripts/ci/check_ticket_hygiene.py "${RUNNER_TEMP}/changed-files.txt"

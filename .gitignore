@@ -1,0 +1,42 @@
+# Dépendances et sorties de build
+node_modules/
+.pnpm-store/
+.turbo/
+dist/
+out/
+release/
+build/
+*.tsbuildinfo
+
+# Tests et couverture
+coverage/
+test-results/
+playwright-report/
+blob-report/
+playwright/.cache/
+
+# Données locales de développement (PGlite)
+.data/
+
+# Environnement et secrets (jamais commités ; .env.example sert de modèle)
+.env
+.env.*
+!.env.example
+
+# Python (scripts/ci)
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Éditeurs, OS, journaux
+.vscode/*
+!.vscode/extensions.json
+.idea/
+.DS_Store
+Thumbs.db
+*.log
+npm-debug.log*
+.claude/settings.local.json
+
+# Dossier local de l'outil Blame (jamais commité)
+.blame/

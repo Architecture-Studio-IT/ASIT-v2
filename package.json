@@ -1,0 +1,47 @@
+{
+  "name": "asit-v2",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@12.29.0",
+  "engines": {
+    "node": ">=24.14.1 <25",
+    "pnpm": ">=12.29.0"
+  },
+  "scripts": {
+    "dev": "pnpm dev:web",
+    "dev:web": "turbo run dev --filter=@asit/api --filter=@asit/web",
+    "dev:api": "turbo run dev --filter=@asit/api",
+    "dev:desktop": "turbo run dev --filter=@asit/api --filter=@asit/desktop",
+    "build": "turbo run build",
+    "package:desktop": "pnpm --filter @asit/desktop run package",
+    "test": "turbo run test",
+    "test:unit": "turbo run test:unit",
+    "test:int": "turbo run test:int",
+    "test:coverage": "turbo run test:coverage",
+    "test:e2e": "pnpm test:e2e:web && pnpm test:e2e:desktop",
+    "test:e2e:web": "pnpm --filter @asit/e2e run test:web",
+    "test:e2e:desktop": "pnpm --filter @asit/e2e run test:desktop",
+    "lint": "eslint . && pnpm lint:arch",
+    "lint:arch": "depcruise apps packages e2e scripts --config .dependency-cruiser.cjs",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "typecheck": "turbo run typecheck",
+    "check": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm test",
+    "db:generate": "pnpm --filter @asit/api run db:generate",
+    "db:migrate": "pnpm --filter @asit/api run db:migrate",
+    "db:seed": "pnpm --filter @asit/api run db:seed",
+    "db:reset": "pnpm --filter @asit/api run db:reset"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "dependency-cruiser": "catalog:",
+    "eslint": "10.17.0",
+    "eslint-plugin-react-hooks": "7.1.1",
+    "globals": "17.15.0",
+    "prettier": "3.10.3",
+    "turbo": "2.11.16",
+    "typescript": "catalog:",
+    "typescript-eslint": "8.76.0"
+  }
+}

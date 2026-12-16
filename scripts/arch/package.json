@@ -1,0 +1,19 @@
+{
+  "name": "@asit/arch-tests",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "vitest run --passWithNoTests",
+    "test:unit": "vitest run --passWithNoTests --exclude \"**/*.int.test.*\"",
+    "test:int": "vitest run --passWithNoTests .int.test.",
+    "typecheck": "tsc --noEmit",
+    "test:coverage": "vitest run"
+  },
+  "devDependencies": {
+    "@types/node": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:",
+    "dependency-cruiser": "catalog:"
+  }
+}

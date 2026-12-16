@@ -1,0 +1,104 @@
+name: ci
+
+# Qualité et tests de chaque PR sur le runner self-hosted Windows (labels : self-hosted, asit).
+# Sécurité : le dépôt est public, donc aucune PR venant d'un fork ne s'exécute sur le runner
+# (condition `if` de chaque job `runs-on: [self-hosted, asit]`), jamais de `pull_request_target`.
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+# Une exécution par branche : une nouvelle poussée annule la précédente (jamais sur main).
+concurrency:
+  group: ci-${{ github.head_ref || github.ref_name }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  CI: 'true'
+  TURBO_TELEMETRY_DISABLED: '1'
+
+jobs:
+  ci:
+    name: ci
+    if: github.event.pull_request.head.repo.full_name == github.repository || github.event_name == 'push'
+    runs-on: [self-hosted, asit]
+    timeout-minutes: 30
+    defaults:
+      run:
+        # PowerShell est bloqué par la politique d'exécution du service (scripts .ps1 désactivés) : cmd.
+        shell: cmd
+    env:
+      # Caches persistants entre les exécutions (le compte de service n'a pas de profil utilisateur utilisable).
+      PLAYWRIGHT_BROWSERS_PATH: ${{ github.workspace }}/../.cache/ms-playwright
+      electron_config_cache: ${{ github.workspace }}/../.cache/electron
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: pnpm/action-setup@v6
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+
+      - name: Installation (lockfile figé)
+        run: pnpm install --frozen-lockfile
+
+      - name: Format
+        run: pnpm format:check
+
+      - name: Lint (ESLint + règles d'architecture dependency-cruiser)
+        run: pnpm lint
+
+      - name: Typecheck
+        run: pnpm typecheck
+
+      - name: Tests unitaires et d'intégration (avec couverture et seuils)
+        run: pnpm test:coverage
+
+      - name: Build (api, web, desktop)
+        run: pnpm build
+
+      - name: Navigateur Playwright
+        run: pnpm --filter @asit/e2e run install-browsers
+
+      - name: E2E web
+        env:
+          PLAYWRIGHT_HTML_OUTPUT_DIR: playwright-report/web
+          PLAYWRIGHT_JUNIT_OUTPUT_FILE: test-results/junit-web.xml
+        run: pnpm test:e2e:web
+
+      - name: E2E desktop (smoke Electron)
+        env:
+          PLAYWRIGHT_HTML_OUTPUT_DIR: playwright-report/desktop
+          PLAYWRIGHT_JUNIT_OUTPUT_FILE: test-results/junit-desktop.xml
+        run: pnpm test:e2e:desktop
+
+      - name: Rapports de tests
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-reports
+          path: |
+            apps/*/test-results
+            apps/*/coverage
+            packages/*/test-results
+            packages/*/coverage
+            scripts/arch/test-results
+            e2e/test-results
+            e2e/playwright-report
+          if-no-files-found: ignore
+          retention-days: 14
+
+  # Audit des dépendances de production : visible mais non bloquant (dépend du réseau et de la base d'avis).
+  audit:
+    name: audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - run: pnpm audit --prod --audit-level high

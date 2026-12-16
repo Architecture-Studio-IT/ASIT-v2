@@ -64,7 +64,7 @@ Dépôt : `Architecture-Studio-IT/ASIT-v2`. Project : « ASIT Orga », n°1 (org
 
 ## Tests
 - Chaque ticket livre **ses propres tests** (unitaires, intégration, e2e selon la section « Tests attendus »).
-- Une PR qui modifie du code sans modifier de test est refusée par la CI (mécanisme ajouté par le ticket A4).
+- Une PR qui modifie du code sans modifier de test est refusée par la CI (job `ticket-hygiene`, DEC-0030).
 - Ne jamais affirmer qu'une chose est vérifiée sans la sortie de la commande qui le prouve.
 
 ## Journal des décisions
@@ -121,18 +121,34 @@ Détail et conventions de nommage : `docs/architecture/STACK_ET_ARCHITECTURE.md`
 - Nommage : fichiers en `kebab-case` avec suffixe de rôle, `PascalCase` pour types/classes, ports sans préfixe `I`.
 
 ## Commandes (install / test / lint / build)
-Noms standard définis dans `docs/architecture/STACK_ET_ARCHITECTURE.md` §7. **Ils seront implémentés par le ticket #5 (A4)** : tant qu'il n'est pas
-mergé, ces commandes n'existent pas encore ; ne pas les inventer autrement.
+Noms standard définis dans `docs/architecture/STACK_ET_ARCHITECTURE.md` §7, **implémentés par le ticket #5 (A4)**.
+Installation et prérequis Windows : `docs/DEV_SETUP.md`.
 - `pnpm install` ; `pnpm dev` (= `dev:web`), `pnpm dev:api`, `pnpm dev:desktop`
 - `pnpm build` ; `pnpm package:desktop`
 - `pnpm test`, `pnpm test:unit`, `pnpm test:int`, `pnpm test:coverage`
-- `pnpm test:e2e`, `pnpm test:e2e:web`, `pnpm test:e2e:desktop` (requièrent `pnpm build`)
+- `pnpm test:e2e`, `pnpm test:e2e:web`, `pnpm test:e2e:desktop` (requièrent `pnpm build` ; navigateur : `pnpm --filter @asit/e2e run install-browsers`)
 - `pnpm lint`, `pnpm lint:arch`, `pnpm format`, `pnpm format:check`, `pnpm typecheck`
 - `pnpm check` (`format:check` + `lint` + `typecheck` + `test`) : **à lancer avant toute PR**
 - `pnpm db:generate`, `pnpm db:migrate`, `pnpm db:seed`, `pnpm db:reset`
 
-Tout fonctionne sous Windows (git-bash, PowerShell) sans Docker. Contrôle du journal :
-`python3 scripts/ci/check_decision_ids.py docs/decisions/JOURNAL.md`.
+Tout fonctionne sous Windows (git-bash, PowerShell) sans Docker. Versions épinglées : Node 24.14.1, pnpm 12.29.0
+(DEC-0027) ; ajouter une dépendance = ajouter sa version exacte dans `catalog:` de `pnpm-workspace.yaml`. Contrôles Python :
+`python3 scripts/ci/check_decision_ids.py docs/decisions/JOURNAL.md`, `python3 scripts/ci/test_check_ticket_hygiene.py`.
+
+## Comment la CI valide un ticket
+Trois checks sont **requis** pour merger dans `main` (protection de branche, DEC-0031) :
+1. **`ci`** (`.github/workflows/ci.yml`, runner self-hosted `[self-hosted, asit]`) : install au lockfile figé, `format:check`,
+   `lint` (ESLint + règles d'architecture), `typecheck`, `test:coverage` (unitaires + intégration, seuils de couverture),
+   `build`, e2e web (Playwright + axe), e2e desktop (smoke Electron). Rapports en artefact `test-reports`.
+2. **`ticket-hygiene`** (ubuntu) : le corps de la PR contient `Closes #<n°>` ; si du code source (`apps/`, `packages/`,
+   `scripts/`) est modifié, au moins un fichier de test l'est aussi (`*.test.ts`, `*.spec.ts`, `e2e/`, `test_*.py`…).
+   Exception : label `no-tests-needed` **et** une ligne `Justification : <au moins 15 caractères>` dans la PR.
+3. **`decision-journal`** (ubuntu) : format et numérotation du journal.
+
+Donc, pour qu'une PR passe : tests dans la même PR, `pnpm check` vert en local, PR liée à un ticket. Les PR venant d'un fork
+ne s'exécutent jamais sur le runner self-hosted (le check `ci` est alors « skipped » : un mainteneur doit repousser la
+branche dans le dépôt pour la valider). Sur push dans `main`, `cd.yml` publie les artefacts (web, api, installeur Windows
+non signé). Le runner tourne en service Windows sans bureau : ne jamais écrire dans le profil de l'utilisateur.
 
 ## Synchronisation Blame
 - Le Project n°1 est synchronisé avec Blame : **ne pas renommer** les statuts (Backlog, Ready, In progress,
