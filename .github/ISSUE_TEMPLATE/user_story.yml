@@ -1,0 +1,53 @@
+name: User story
+description: Besoin fonctionnel formulé du point de vue de l'utilisateur
+title: "[Story] "
+labels: ["type:story"]
+body:
+  - type: input
+    id: en_tant_que
+    attributes:
+      label: En tant que
+      placeholder: "utilisateur / administrateur IT / …"
+    validations:
+      required: true
+  - type: textarea
+    id: je_veux
+    attributes:
+      label: Je veux
+    validations:
+      required: true
+  - type: textarea
+    id: afin_de
+    attributes:
+      label: Afin de
+    validations:
+      required: true
+  - type: textarea
+    id: criteres
+    attributes:
+      label: Critères d'acceptation
+      description: Liste de cases à cocher vérifiables.
+      placeholder: "- [ ] …"
+    validations:
+      required: true
+  - type: textarea
+    id: tests
+    attributes:
+      label: Tests attendus
+      description: Unitaires, intégration, e2e.
+      placeholder: |
+        - Unitaires : …
+        - Intégration : …
+        - E2E : …
+    validations:
+      required: true
+  - type: textarea
+    id: dependances
+    attributes:
+      label: Dépendances
+      description: Tickets bloquants ou liés (#n°).
+  - type: textarea
+    id: decisions
+    attributes:
+      label: Décisions liées
+      description: Identifiants DEC-NNNN du journal.

@@ -1,0 +1,36 @@
+name: Tâche technique
+description: Travail technique ou d'organisation sans valeur utilisateur directe
+title: "[Task] "
+labels: ["type:task"]
+body:
+  - type: textarea
+    id: objectif
+    attributes:
+      label: Objectif
+    validations:
+      required: true
+  - type: textarea
+    id: perimetre
+    attributes:
+      label: Périmètre et livrables
+    validations:
+      required: true
+  - type: textarea
+    id: criteres
+    attributes:
+      label: Critères de fin
+      placeholder: "- [ ] …"
+    validations:
+      required: true
+  - type: textarea
+    id: tests
+    attributes:
+      label: Tests / vérifications attendus
+  - type: textarea
+    id: dependances
+    attributes:
+      label: Dépendances
+  - type: textarea
+    id: decisions
+    attributes:
+      label: Décisions liées
