@@ -1,3 +1,6 @@
+export { renderProjectSvg } from './svg/render-project-svg';
+export { SvgProjectRenderer } from './svg/svg-project.renderer';
+
 const FORMULA_PREFIX = /^[=+\-@\t\r]/;
 
 const escapeCell = (cell: string): string => {

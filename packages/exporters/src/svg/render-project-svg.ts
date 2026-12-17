@@ -1,0 +1,217 @@
+import type {
+  DiagramLink,
+  DiagramNode,
+  DiagramView,
+  Point,
+  Project,
+  ProjectMeta,
+  Rect,
+  Zone,
+} from '@asit/domain';
+import { ZONE_STROKES } from '@asit/design-tokens';
+import { escapeXml } from './escape';
+import { CARTOUCHE_LABELS, NODE_TYPE_LABELS, VIEW_LABELS } from './labels.fr';
+import { collectLegendEntries, renderLegend } from './legend';
+import {
+  ARROW_MARKER_DEFS,
+  FONT_FAMILY,
+  INK,
+  MUTED_INK,
+  PAPER,
+  estimateTextWidth,
+  linkLine,
+  nodeSymbol,
+  num,
+  zoneRect,
+  type SvgBlock,
+} from './svg-primitives';
+
+const MARGIN = 40;
+const FOOTER_GAP = 32;
+/** Encombrement d'un nœud autour de son centre (`position`, DEC-0050) : symbole, libellé et type. */
+const NODE_HALF_WIDTH = 80;
+const NODE_HALF_HEIGHT = 40;
+const NODE_SYMBOL_SIZE = 40;
+
+const unionOf = (rects: readonly Rect[]): Rect | null => {
+  const [first, ...rest] = rects;
+  if (first === undefined) return null;
+  let left = first.x;
+  let top = first.y;
+  let right = first.x + first.width;
+  let bottom = first.y + first.height;
+  for (const rect of rest) {
+    left = Math.min(left, rect.x);
+    top = Math.min(top, rect.y);
+    right = Math.max(right, rect.x + rect.width);
+    bottom = Math.max(bottom, rect.y + rect.height);
+  }
+  return { x: left, y: top, width: right - left, height: bottom - top };
+};
+
+const nodeBox = ({ position }: DiagramNode): Rect => ({
+  x: position.x - NODE_HALF_WIDTH,
+  y: position.y - NODE_HALF_HEIGHT,
+  width: NODE_HALF_WIDTH * 2,
+  height: NODE_HALF_HEIGHT * 2,
+});
+
+const renderZone = (zone: Zone): string => {
+  const { x, y, width } = zone.rect;
+  const inset = Math.max(12, ZONE_STROKES[zone.kind].radius / 2 + 4);
+  const corner = [zone.vlanId === undefined ? '' : `VLAN ${zone.vlanId}`, zone.cidr ?? '']
+    .filter((part) => part !== '')
+    .join(' · ');
+  const cornerText =
+    corner === ''
+      ? ''
+      : `<text x="${num(x + width - inset)}" y="${num(y + 20)}" text-anchor="end" ` +
+        `font-size="11" fill="${MUTED_INK}">${escapeXml(corner)}</text>`;
+  return (
+    `<g class="zone zone-${zone.kind}">` +
+    zoneRect(zone.kind, x, y, width, zone.rect.height) +
+    `<text x="${num(x + inset)}" y="${num(y + 20)}" font-size="13" font-weight="600" ` +
+    `fill="${INK}">${escapeXml(zone.label)}</text>${cornerText}</g>`
+  );
+};
+
+/** Points où le segment entre deux centres sort des boîtes des nœuds (centres conservés s'ils se chevauchent). */
+const segmentBetweenEdges = (from: Point, to: Point): readonly [Point, Point] => {
+  const dx = to.x - from.x;
+  const dy = to.y - from.y;
+  const scale = Math.min(
+    dx === 0 ? Infinity : NODE_HALF_WIDTH / Math.abs(dx),
+    dy === 0 ? Infinity : NODE_HALF_HEIGHT / Math.abs(dy),
+  );
+  if (!Number.isFinite(scale) || scale >= 0.5) return [from, to];
+  return [
+    { x: from.x + dx * scale, y: from.y + dy * scale },
+    { x: to.x - dx * scale, y: to.y - dy * scale },
+  ];
+};
+
+const linkLabel = ({ protocol, port }: DiagramLink): string =>
+  [protocol?.trim() ?? '', port === undefined ? '' : String(port)]
+    .filter((part) => part !== '')
+    .join(':');
+
+const renderLink = (link: DiagramLink, nodesById: ReadonlyMap<string, DiagramNode>): string => {
+  const from = nodesById.get(link.from);
+  const to = nodesById.get(link.to);
+  if (from === undefined || to === undefined || from === to) return '';
+  const [start, end] = segmentBetweenEdges(from.position, to.position);
+  const label = linkLabel(link);
+  const labelText =
+    label === ''
+      ? ''
+      : `<text x="${num((start.x + end.x) / 2)}" y="${num((start.y + end.y) / 2 - 6)}" ` +
+        `text-anchor="middle" font-size="11" fill="${INK}" stroke="${PAPER}" stroke-width="4" ` +
+        `stroke-linejoin="round" paint-order="stroke">${escapeXml(label)}</text>`;
+  return `<g class="link">${linkLine(link.style, link.direction, start, end)}${labelText}</g>`;
+};
+
+const renderNode = (node: DiagramNode): string => {
+  const { x, y } = node.position;
+  return (
+    `<g class="node node-${node.type}">` +
+    nodeSymbol(node.type, x - NODE_SYMBOL_SIZE / 2, y - 38, NODE_SYMBOL_SIZE) +
+    `<text x="${num(x)}" y="${num(y + 18)}" text-anchor="middle" font-size="13" ` +
+    `font-weight="600" fill="${INK}">${escapeXml(node.label)}</text>` +
+    `<text x="${num(x)}" y="${num(y + 33)}" text-anchor="middle" font-size="11" ` +
+    `fill="${MUTED_INK}">${escapeXml(NODE_TYPE_LABELS[node.type])}</text></g>`
+  );
+};
+
+const CARTOUCHE_PADDING = 12;
+const CARTOUCHE_ROW = 22;
+const CARTOUCHE_LABEL_WIDTH = 64;
+const CARTOUCHE_FONT = 12;
+
+/** Cartouche (NORMES_ET_DESIGNER §3.3) : titre, vue, version, date et auteur. */
+const renderCartouche = (meta: ProjectMeta, view: DiagramView): SvgBlock => {
+  const rows: readonly (readonly [string, string])[] = [
+    [CARTOUCHE_LABELS.title, meta.title],
+    [CARTOUCHE_LABELS.view, VIEW_LABELS[view]],
+    [CARTOUCHE_LABELS.version, meta.version],
+    [CARTOUCHE_LABELS.date, meta.date],
+    [CARTOUCHE_LABELS.author, meta.author],
+  ];
+  const valueX = CARTOUCHE_PADDING + CARTOUCHE_LABEL_WIDTH;
+  const width = Math.max(
+    260,
+    ...rows.map(
+      ([, value]) => valueX + estimateTextWidth(value, CARTOUCHE_FONT) + CARTOUCHE_PADDING,
+    ),
+  );
+  const height = rows.length * CARTOUCHE_ROW;
+  const cells = rows.map(([label, value], index) => {
+    const top = index * CARTOUCHE_ROW;
+    const baseline = top + CARTOUCHE_ROW / 2 + 4;
+    const separator =
+      index === 0
+        ? ''
+        : `<line x1="0" y1="${top}" x2="${num(width)}" y2="${top}" stroke="${INK}" stroke-width="0.5"/>`;
+    return (
+      separator +
+      `<text x="${CARTOUCHE_PADDING}" y="${baseline}" font-size="${CARTOUCHE_FONT}" ` +
+      `fill="${MUTED_INK}">${escapeXml(label)}</text>` +
+      `<text x="${valueX}" y="${baseline}" font-size="${CARTOUCHE_FONT}" font-weight="600" ` +
+      `fill="${INK}">${escapeXml(value)}</text>`
+    );
+  });
+  const frame =
+    `<rect width="${num(width)}" height="${height}" fill="${PAPER}" ` +
+    `stroke="${INK}" stroke-width="1.5"/>`;
+  return { markup: frame + cells.join(''), width, height };
+};
+
+const placed = (className: string, block: SvgBlock, x: number, y: number): string =>
+  `<g class="${className}" transform="translate(${num(x)} ${num(y)})">${block.markup}</g>`;
+
+const byAreaDescending = (a: Zone, b: Zone): number =>
+  b.rect.width * b.rect.height - a.rect.width * a.rect.height;
+
+/**
+ * Rend une vue du projet en SVG autonome, depuis le modèle seul (DEC-0013). Fonction pure et déterministe :
+ * zones (les plus grandes dessous), liens, nœuds, puis légende en bas à gauche et cartouche en bas à droite.
+ */
+export const renderProjectSvg = (project: Project, view: DiagramView): string => {
+  const diagram = project[view];
+  const content = unionOf([
+    ...diagram.zones.map((zone) => zone.rect),
+    ...diagram.nodes.map(nodeBox),
+  ]);
+  const bounds = content ?? { x: 0, y: 0, width: 0, height: 0 };
+  const legend = renderLegend(collectLegendEntries(diagram));
+  const cartouche = renderCartouche(project.meta, view);
+
+  const innerWidth = Math.max(bounds.width, legend.width + FOOTER_GAP + cartouche.width);
+  const footerTop = bounds.y + bounds.height + (content === null ? 0 : FOOTER_GAP);
+  const footerHeight = Math.max(legend.height, cartouche.height);
+  const left = bounds.x - MARGIN;
+  const top = bounds.y - MARGIN;
+  const width = innerWidth + MARGIN * 2;
+  const height = footerTop + footerHeight + MARGIN - top;
+  const nodesById = new Map(diagram.nodes.map((node) => [node.id, node] as const));
+  const title = `${project.meta.title} — ${VIEW_LABELS[view]}`;
+
+  return [
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${num(width)}" height="${num(height)}" ` +
+      `viewBox="${num(left)} ${num(top)} ${num(width)} ${num(height)}" font-family="${FONT_FAMILY}">`,
+    `<title>${escapeXml(title)}</title>`,
+    ARROW_MARKER_DEFS,
+    `<rect x="${num(left)}" y="${num(top)}" width="${num(width)}" height="${num(height)}" fill="${PAPER}"/>`,
+    ...diagram.zones.toSorted(byAreaDescending).map(renderZone),
+    ...diagram.links.map((link) => renderLink(link, nodesById)).filter((markup) => markup !== ''),
+    ...diagram.nodes.map(renderNode),
+    placed('legend', legend, bounds.x, footerTop),
+    placed(
+      'cartouche',
+      cartouche,
+      bounds.x + innerWidth - cartouche.width,
+      footerTop + footerHeight - cartouche.height,
+    ),
+    '</svg>',
+    '',
+  ].join('\n');
+};

@@ -1,2 +1,9 @@
-export type { Clock, IdGenerator, KeyValueStore, ProjectRepository, ProjectSummary } from './ports';
+export type {
+  Clock,
+  IdGenerator,
+  KeyValueStore,
+  ProjectRepository,
+  ProjectSummary,
+  SvgRenderer,
+} from './ports';
 export * from './projects';

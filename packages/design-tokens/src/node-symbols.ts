@@ -34,3 +34,16 @@ export const NODE_SYMBOLS = {
     icon: 'M12 3A4 4 0 1 0 12 11A4 4 0 1 0 12 3M4 21Q4 14 12 14Q20 14 20 21',
   },
 } as const;
+
+/**
+ * Pourtour de chaque type de zone (NORMES_ET_DESIGNER §3.4) : la zone se reconnaît sans la couleur,
+ * par son trait (plein, tireté, pointillé), son épaisseur et l'arrondi de ses coins.
+ * `dasharray` absent = trait plein.
+ */
+export const ZONE_STROKES = {
+  site: { pattern: 'solid', width: 3, radius: 6 },
+  subnet: { pattern: 'dashed', width: 2, radius: 6, dasharray: '8 5' },
+  dmz: { pattern: 'dotted', width: 3, radius: 6, dasharray: '0.5 6' },
+  cloud: { pattern: 'solid', width: 2, radius: 32 },
+  domain: { pattern: 'dashed', width: 2, radius: 12, dasharray: '14 4 3 4' },
+} as const;
