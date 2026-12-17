@@ -81,7 +81,7 @@
   cursor: grab;
   text-align: left;
 }
-.palette button svg:last-child {
+.palette button svg:last-child:not(:first-child) {
   margin-left: auto;
   color: #8490a2;
 }
@@ -95,7 +95,8 @@
   font-weight: 500;
   margin-bottom: 16px;
 }
-.properties :is(input, textarea) {
+.properties :is(input, textarea, select) {
+  background: white;
   display: block;
   font: inherit;
   font-weight: 400;
@@ -158,6 +159,94 @@
   color: var(--muted);
   margin-top: 3px;
 }
+.palette h3:not(:first-child) {
+  margin: 20px 0 12px;
+}
+.zone-tools svg,
+.zone header svg {
+  width: 20px;
+  flex: none;
+  color: var(--muted);
+}
+.zone-tools svg {
+  margin: 0 6px;
+}
+.zone {
+  box-sizing: border-box;
+  height: 100%;
+  border: 2px solid #667990;
+  border-radius: 6px;
+  background: #eef2f7ed;
+  padding: 12px;
+  overflow: hidden;
+}
+.zone-subnet {
+  border-style: dashed;
+}
+.zone-site {
+  border-width: 3px;
+}
+.zone-dmz {
+  border: 3px dotted #667990;
+}
+.zone-cloud {
+  border-radius: 32px;
+  padding-inline: 20px;
+}
+.zone header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.zone header span {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.canvas .react-flow__handle {
+  width: 12px;
+  height: 12px;
+  background: white;
+  border: 2px solid var(--color-accent);
+}
+.canvas .react-flow__handle:hover,
+.canvas .react-flow__handle.connectingto {
+  background: var(--color-accent);
+}
+.canvas .react-flow__edge-path {
+  stroke: #415875;
+}
+.canvas .react-flow__edge.selected .react-flow__edge-path {
+  stroke: var(--color-accent);
+}
+.link-label {
+  pointer-events: none;
+  text-align: center;
+  line-height: 32px;
+}
+.link-label span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  pointer-events: all;
+  background: white;
+  border: 1px solid #9cadc1;
+  border-radius: 5px;
+  padding: 4px 8px;
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.link-label svg {
+  color: #995000;
+}
+.selected .link-label span {
+  border-color: var(--color-accent);
+  color: var(--color-accent);
+}
 @media (max-width: 880px) {
   .editor {
     grid-template-columns: 100%;
@@ -186,7 +275,7 @@
     width: max-content;
     padding: 4px;
   }
-  .palette button svg:last-child {
+  .palette button svg:last-child:not(:first-child) {
     display: none;
   }
   .properties {

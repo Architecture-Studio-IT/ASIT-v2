@@ -8,7 +8,7 @@ test('ajout clavier et souris, déplacement, renommage et suppression réversibl
   page,
 }) => {
   const button = (name: string) => page.getByRole('button', { name, exact: true });
-  await expect(page.getByRole('region', { name: 'Palette' }).getByRole('button')).toHaveCount(8);
+  await expect(page.getByRole('region', { name: 'Palette' }).getByRole('button')).toHaveCount(12);
   await button('Serveur').press('Enter');
   await button('Pare-feu').click();
   const server = page.getByRole('group', { name: 'Serveur', exact: true });

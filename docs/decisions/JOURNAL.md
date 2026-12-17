@@ -471,3 +471,12 @@ Ce fichier est la mémoire des décisions du projet. Il est lu par tous les agen
 - Décision : `position` désigne le centre absolu du nœud. Les bords sont inclus. Le parent est le plus petit rectangle contenant toute la zone et de surface strictement supérieure.
 - Alternatives écartées : déduire le centre des dimensions du rendu ; rattacher deux rectangles identiques l'un à l'autre.
 - Conséquences : le rendu doit respecter cet ancrage. Les zones de même surface restent dans l'ordre du schéma sans créer de cycle.
+
+## DEC-0051 — Vérifier dev avant chaque ticket
+- Date : 2026-12-17
+- Statut : Active
+- Ticket : MVP-007
+- Contexte : après la PR #39, dev local comptait deux commits supplémentaires sans différence de contenu.
+- Décision : après récupération du distant, vérifier que dev et origin/dev désignent le même commit et partir de cette base pour tout nouveau ticket.
+- Alternatives écartées : se fier au seul résultat du pull ; réinitialiser automatiquement une branche en avance.
+- Conséquences : les agents interrompent le démarrage en cas de divergence et préservent les travaux locaux.
