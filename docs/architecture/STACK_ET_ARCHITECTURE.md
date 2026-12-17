@@ -4,6 +4,13 @@ Document de référence (ticket #4, agent A3, 2026-12-16). Il fait foi pour A4 (
 tout agent qui code. Toute dérogation passe par une nouvelle décision `DEC-NNNN` dans
 [`docs/decisions/JOURNAL.md`](../decisions/JOURNAL.md) ; les décisions de ce document sont **DEC-0009 à DEC-0026**.
 
+> **Recadrage du 2026-12-17 (DEC-0039 à DEC-0049, ticket #19)** : projet étudiant sans budget, exécuté en local, MVP de
+> démo. Sont **remplacés** : l'hébergement OVHcloud, Caddy et les sauvegardes (§2.12, §8 ; DEC-0042), Better Auth et les
+> sessions (§2.11 ; DEC-0040), Yjs/Hocuspocus (§2.5 ; DEC-0041), la télémétrie, les retours et le RGPD outillé (§3.8, §3.9 ;
+> DEC-0043), la recherche catalogue (§2.8 ; DEC-0045), shadcn/ui, Tailwind et React Router (§2.3 ; DEC-0049). La persistance
+> du MVP est locale au navigateur (DEC-0044) ; Fastify, PGlite et Drizzle restent pour la suite. Le reste (TypeScript,
+> architecture hexagonale, React Flow + elkjs, Electron, tests, CI) reste en vigueur.
+
 Entrées : [`docs/analyse/01_ANALYSE_ASIT_DOCS.md`](../analyse/01_ANALYSE_ASIT_DOCS.md) (périmètre, F-ids, questions
 Q1-Q19), [`docs/analyse/02_AUDIT_PROTOTYPE.md`](../analyse/02_AUDIT_PROTOTYPE.md) (prototype), notes `ai-memory`
 « Architecture technique et choix de stack » et « Organisation, équipe et planning interne » d'ASIT_docs.

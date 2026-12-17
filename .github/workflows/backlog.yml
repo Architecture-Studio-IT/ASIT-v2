@@ -1,7 +1,7 @@
 name: backlog
 
-# Validation du plan de backlog bêta (docs/backlog/BACKLOG_BETA.yaml) : clés, références, cycles,
-# jalons, priorités et couverture des F-ids (DEC-0035). Léger : ubuntu-latest, sans pnpm.
+# Validation du plan de backlog MVP (docs/backlog/BACKLOG_MVP.yaml) : clés, références, cycles,
+# jalons, priorités et un fichier par story (DEC-0048). Léger : ubuntu-latest, sans pnpm.
 on:
   pull_request:
   push:
@@ -25,4 +25,4 @@ jobs:
       - name: Tests du validateur
         run: python3 scripts/backlog/test_validate_backlog.py
       - name: Validation du backlog
-        run: python3 scripts/backlog/validate_backlog.py docs/backlog/BACKLOG_BETA.yaml --summary
+        run: python3 scripts/backlog/validate_backlog.py docs/backlog/BACKLOG_MVP.yaml --summary
