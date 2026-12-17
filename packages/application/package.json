@@ -11,7 +11,7 @@
     "test:unit": "vitest run --passWithNoTests --exclude \"**/*.int.test.*\"",
     "test:int": "vitest run --passWithNoTests .int.test.",
     "typecheck": "tsc --noEmit",
-    "test:coverage": "vitest run --coverage"
+    "test:coverage": "vitest run --passWithNoTests --coverage"
   },
   "dependencies": {
     "@asit/domain": "workspace:*"

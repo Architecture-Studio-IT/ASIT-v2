@@ -236,20 +236,13 @@ describe('règles d’architecture : le dépôt respecte ses propres règles', (
   it('résout les imports entre paquets du workspace vers packages/ (sinon les règles seraient aveugles)', () => {
     const run = spawnSync(
       process.execPath,
-      [
-        depcruiseBin,
-        '--config',
-        configPath,
-        '--output-type',
-        'json',
-        'packages/presenters/src/home',
-      ],
+      [depcruiseBin, '--config', configPath, '--output-type', 'json', 'packages/ui-react/src/app'],
       { cwd: repoRoot, encoding: 'utf8' },
     );
     const report = JSON.parse(run.stdout) as {
       modules: { dependencies: { resolved: string }[] }[];
     };
     const resolved = report.modules.flatMap((m) => m.dependencies.map((d) => d.resolved));
-    expect(resolved).toContain('packages/application/src/index.ts');
+    expect(resolved).toContain('packages/presenters/src/index.ts');
   });
 });

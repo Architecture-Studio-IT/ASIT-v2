@@ -44,4 +44,3 @@ export {
   type NodeType,
   type ZoneKind,
 } from './schema/vocabulary';
-export { parseVisitCounter, type VisitCounterError } from './visit-counter';
