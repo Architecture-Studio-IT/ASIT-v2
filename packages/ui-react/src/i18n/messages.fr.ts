@@ -39,7 +39,6 @@ export const messages = {
     error: 'Échec de l’enregistrement',
   },
   exports: {
-    label: 'Exporter le schéma',
     formats: { svg: 'Exporter en SVG', png: 'Exporter en PNG' },
     exporting: 'Export en cours…',
     done: (fileName: string) => `Schéma exporté : ${fileName}`,

@@ -22,7 +22,7 @@ export function ExportMenu({
 }) {
   const message = statusMessage(state);
   return (
-    <div className="export-menu" role="group" aria-label={messages.exports.label}>
+    <div className="export-menu">
       {formats.map((format) => (
         <button
           key={format}

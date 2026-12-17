@@ -7,8 +7,6 @@ afterEach(cleanup);
 it('propose l’export en SVG et en PNG et transmet le format choisi', () => {
   const onExport = vi.fn();
   render(<ExportMenu state={{ exportStatus: 'idle' }} onExport={onExport} />);
-  const group = screen.getByRole('group', { name: 'Exporter le schéma' });
-  expect(group).toBeTruthy();
   fireEvent.click(screen.getByRole('button', { name: 'Exporter en SVG' }));
   fireEvent.click(screen.getByRole('button', { name: 'Exporter en PNG' }));
   expect(onExport.mock.calls).toEqual([['svg'], ['png']]);
