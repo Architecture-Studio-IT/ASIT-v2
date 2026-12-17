@@ -15,6 +15,46 @@ function editor() {
 }
 
 describe('Liens et zones de l’éditeur', () => {
+  it('refuse un port invalide sans appliquer le reste de la modification', () => {
+    const vm = editor();
+    vm.connect('e-1', 'e-2');
+    const before = vm.getSnapshot();
+    vm.updateLink('e-3', { protocol: 'HTTPS', port: '443x' });
+    vm.updateLink('e-3', { protocol: 'HTTPS', port: 65536 });
+    expect(vm.getSnapshot()).toBe(before);
+    vm.undo();
+    expect(vm.getSnapshot().links).toEqual([]);
+  });
+
+  it('efface uniquement le port et permet de le restaurer', () => {
+    const vm = editor();
+    vm.connect('e-1', 'e-2');
+    vm.updateLink('e-3', { protocol: 'HTTPS', port: 443 });
+    vm.updateLink('e-3', { port: ' ' });
+    expect(vm.getSnapshot().links[0]).toMatchObject({ protocol: 'HTTPS' });
+    expect(vm.getSnapshot().links[0]).not.toHaveProperty('port');
+    vm.undo();
+    expect(vm.getSnapshot().links[0]?.port).toBe(443);
+  });
+
+  it('ignore les cibles absentes et les valeurs inchangées sans encombrer l’historique', () => {
+    const vm = editor();
+    vm.connect('e-1', 'e-2');
+    vm.addZone('subnet', subnet);
+    vm.updateZone('e-4', { vlanId: 42 });
+    const before = vm.getSnapshot();
+    vm.moveNode('?', { x: 0, y: 0 });
+    vm.updateLink('?', { style: 'thick' });
+    vm.updateZone('?', { label: 'LAN' });
+    vm.moveZone('?', site);
+    vm.updateLink('e-3', { style: 'solid' });
+    vm.updateZone('e-4', { vlanId: 42 });
+    vm.moveZone('e-4', { ...subnet });
+    expect(vm.getSnapshot()).toBe(before);
+    vm.undo();
+    expect(vm.getSnapshot().zones[0]).not.toHaveProperty('vlanId');
+  });
+
   it('refuse les extrémités invalides et les zones hors vue sans modifier le projet', () => {
     const vm = editor();
     const before = vm.getSnapshot();
