@@ -1,5 +1,6 @@
 import { toCssVariables } from '@asit/design-tokens';
-import type { AppSnapshot, ReadableViewModel } from '@asit/presenters';
+import type { AppViewModel } from '@asit/presenters';
+import { EditorScreen } from '../editor/editor-screen';
 import type { CSSProperties } from 'react';
 import { useViewModel } from '../bindings/use-view-model';
 import { messages } from '../i18n/messages.fr';
@@ -7,7 +8,7 @@ import './app.css';
 
 const tokenStyle = toCssVariables() as CSSProperties;
 
-export function AppShell({ viewModel }: { viewModel: ReadableViewModel<AppSnapshot> }) {
+export function AppShell({ viewModel }: { viewModel: AppViewModel }) {
   const snapshot = useViewModel(viewModel);
   return (
     <div className="app-shell" style={tokenStyle} data-platform={snapshot.platform}>
@@ -16,7 +17,17 @@ export function AppShell({ viewModel }: { viewModel: ReadableViewModel<AppSnapsh
         <p className="app-shell__platform">{messages.platform[snapshot.platform]}</p>
       </header>
       <main className="app-shell__main" data-screen={snapshot.screen}>
-        <h2 className="app-shell__screen-title">{messages.screens[snapshot.screen]}</h2>
+        {snapshot.editor ? (
+          <EditorScreen key={snapshot.projectId} editor={snapshot.editor} />
+        ) : (
+          <div className="projects">
+            <h2>{messages.screens.projects}</h2>
+            <button onClick={() => viewModel.openEditor()}>
+              <span aria-hidden="true">＋</span>
+              {messages.create}
+            </button>
+          </div>
+        )}
       </main>
     </div>
   );

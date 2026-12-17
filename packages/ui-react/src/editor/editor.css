@@ -1,0 +1,205 @@
+.editor {
+  --line: #dce1e8;
+  --muted: #516075;
+  display: grid;
+  grid-template-columns: clamp(222px, 19vw, 268px) minmax(0, 1fr) clamp(238px, 21vw, 320px);
+  grid-template-rows: auto minmax(0, 1fr);
+  height: 100%;
+  background: white;
+  font-size: 14px;
+}
+.toolbar,
+.editor button,
+.node-card {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.toolbar {
+  grid-column: 1/-1;
+  border-bottom: 1px solid var(--line);
+  padding: 10px 20px;
+}
+.toolbar h2 {
+  font-size: 18px;
+  margin: 0;
+}
+.toolbar span {
+  color: var(--muted);
+  padding-left: 12px;
+  border-left: 1px solid var(--line);
+  margin-right: auto;
+}
+.editor :is(.toolbar, .palette) button {
+  font: inherit;
+  font-weight: 500;
+  color: inherit;
+  background: white;
+  border-radius: 6px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+}
+.editor :is(.toolbar, .palette) button:enabled:hover {
+  color: var(--color-accent);
+  background: #eff6ff;
+  border-color: #acc6ed;
+}
+.editor .toolbar button:disabled {
+  color: #697383;
+  cursor: default;
+}
+.toolbar svg {
+  width: 17px;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 2;
+}
+.palette,
+.properties {
+  overflow: auto;
+  padding: 20px;
+}
+.palette {
+  border-right: 1px solid var(--line);
+}
+.properties {
+  border-left: 1px solid var(--line);
+}
+.editor h3 {
+  margin: 0 0 18px;
+  font-size: 16px;
+}
+.editor p {
+  color: var(--muted);
+  line-height: 1.55;
+}
+.palette > div {
+  display: grid;
+  gap: 8px;
+}
+.editor .palette button {
+  cursor: grab;
+  text-align: left;
+}
+.palette button svg:last-child {
+  margin-left: auto;
+  color: #8490a2;
+}
+.symbol {
+  flex: none;
+  width: 32px;
+  color: var(--color-accent);
+}
+.properties label {
+  display: block;
+  font-weight: 500;
+  margin-bottom: 16px;
+}
+.properties :is(input, textarea) {
+  display: block;
+  font: inherit;
+  font-weight: 400;
+  color: inherit;
+  border: 1px solid #939fae;
+  border-radius: 5px;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 9px;
+  margin-top: 6px;
+  resize: vertical;
+}
+.canvas {
+  min-height: 0;
+  background: #f8fafc;
+}
+.canvas .react-flow__attribution a {
+  color: var(--muted);
+}
+.canvas .react-flow__minimap,
+.canvas .react-flow__controls {
+  border-radius: 6px;
+  border: 1px solid var(--line);
+  overflow: hidden;
+  box-shadow: 0 2px 6px #1b243012;
+}
+.canvas .react-flow__minimap svg {
+  width: 148px;
+  height: 104px;
+}
+.canvas .react-flow__controls button {
+  width: 32px;
+  height: 32px;
+}
+.node-card {
+  background: white;
+  border: 1px solid #8a9db7;
+  box-shadow: 0 2px 4px #1b243015;
+  border-radius: 8px;
+  width: 100%;
+  height: 100%;
+  padding: 10px;
+  box-sizing: border-box;
+}
+.selected .node-card {
+  outline: 2px solid var(--color-accent);
+  border-color: white;
+}
+.node-card div {
+  min-width: 0;
+}
+.node-card strong,
+.node-card small {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.node-card small {
+  color: var(--muted);
+  margin-top: 3px;
+}
+@media (max-width: 880px) {
+  .editor {
+    grid-template-columns: 100%;
+    grid-template-rows: auto auto minmax(300px, 1fr) auto;
+    overflow: auto;
+  }
+  .toolbar {
+    padding: 8px;
+    gap: 6px;
+  }
+  .toolbar h2 {
+    font-size: 15px;
+  }
+  .toolbar svg,
+  .palette p,
+  .palette h3 {
+    display: none;
+  }
+  .palette {
+    padding: 8px;
+    overflow-x: auto;
+    border-bottom: 1px solid var(--line);
+  }
+  .palette > div {
+    display: flex;
+    width: max-content;
+    padding: 4px;
+  }
+  .palette button svg:last-child {
+    display: none;
+  }
+  .properties {
+    border-top: 1px solid var(--line);
+    max-height: 24vh;
+    padding: 14px;
+  }
+  .properties h3,
+  .properties p {
+    margin: 0 0 6px;
+  }
+  .canvas .react-flow__minimap svg {
+    width: 90px;
+    height: 62px;
+  }
+}

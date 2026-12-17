@@ -1,3 +1,8 @@
+@import '@xyflow/react/dist/style.css';
+@import '../editor/editor.css';
+body {
+  margin: 0;
+}
 /* Coquille de l'application : les variables --color-* et --space-* viennent de @asit/design-tokens. */
 .app-shell {
   min-height: 100vh;
@@ -33,7 +38,51 @@
   padding: var(--space-lg);
 }
 
-.app-shell__screen-title {
-  margin: 0 0 var(--space-md);
-  font-size: 1.125rem;
+.projects {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.projects h2 {
+  margin: 0;
+}
+.app-shell button {
+  cursor: pointer;
+}
+.projects button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font: inherit;
+  font-weight: 600;
+  background: var(--color-accent);
+  color: white;
+  border: none;
+  border-radius: 6px;
+  padding: 12px 18px;
+}
+.app-shell :focus-visible {
+  outline: 3px solid var(--color-accent);
+  outline-offset: 2px;
+}
+.app-shell:has(.editor) {
+  height: 100dvh;
+  min-height: 0;
+}
+.app-shell__main[data-screen='editor'] {
+  padding: 0;
+  min-height: 0;
+}
+@media (max-width: 720px) {
+  .app-shell__header {
+    padding: 12px;
+  }
+  .app-shell__title {
+    font-size: 1rem;
+  }
+  .app-shell__platform {
+    font-size: 0.75rem;
+  }
 }
