@@ -11,7 +11,11 @@ export function EditorScreen({ editor }: { editor: EditorViewModel }) {
       onKeyDown={(e) => {
         if (
           e.key === 'Delete' &&
-          !(e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement)
+          !(
+            e.target instanceof HTMLInputElement ||
+            e.target instanceof HTMLTextAreaElement ||
+            e.target instanceof HTMLSelectElement
+          )
         )
           editor.deleteSelection();
       }}
@@ -33,11 +37,7 @@ export function EditorScreen({ editor }: { editor: EditorViewModel }) {
         </button>
       </div>
       <DiagramCanvas editor={editor} state={state} />
-      <PropertiesPanel
-        node={state.selectedNode}
-        fields={state.fields}
-        onUpdate={(id, patch) => editor.updateNode(id, patch)}
-      />
+      <PropertiesPanel state={state} editor={editor} />
     </div>
   );
 }
