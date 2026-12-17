@@ -1,3 +1,18 @@
+import type { Project, Result } from '@asit/domain';
+
+export interface ProjectSummary {
+  readonly id: string;
+  readonly name: string;
+  readonly updatedAt: string;
+}
+
+export interface ProjectRepository {
+  list(): Promise<ProjectSummary[]>;
+  get(id: string): Promise<Result<Project, 'NOT_FOUND' | 'PROJECT_CORRUPTED'>>;
+  save(project: Project, updatedAt: string): Promise<void>;
+  delete(id: string): Promise<void>;
+}
+
 /** Stockage clé/valeur local (localStorage côté web et desktop). */
 export interface KeyValueStore {
   get(key: string): Promise<string | null>;
