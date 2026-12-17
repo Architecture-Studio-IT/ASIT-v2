@@ -1,6 +1,7 @@
 import { toCssVariables } from '@asit/design-tokens';
 import type { AppViewModel } from '@asit/presenters';
 import { EditorScreen } from '../editor/editor-screen';
+import { ProjectsScreen } from '../projects/projects-screen';
 import type { CSSProperties } from 'react';
 import { useViewModel } from '../bindings/use-view-model';
 import { messages } from '../i18n/messages.fr';
@@ -18,15 +19,13 @@ export function AppShell({ viewModel }: { viewModel: AppViewModel }) {
       </header>
       <main className="app-shell__main" data-screen={snapshot.screen}>
         {snapshot.editor ? (
-          <EditorScreen key={snapshot.projectId} editor={snapshot.editor} />
+          <EditorScreen
+            key={snapshot.projectId}
+            editor={snapshot.editor}
+            onClose={() => void viewModel.closeEditor()}
+          />
         ) : (
-          <div className="projects">
-            <h2>{messages.screens.projects}</h2>
-            <button onClick={() => viewModel.openEditor()}>
-              <span aria-hidden="true">＋</span>
-              {messages.create}
-            </button>
-          </div>
+          <ProjectsScreen projects={viewModel.projects} />
         )}
       </main>
     </div>

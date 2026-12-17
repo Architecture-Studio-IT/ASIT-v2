@@ -1,13 +1,27 @@
+import { SaveProjectUseCase } from '@asit/application';
 import { createEmptyProject, validateProject } from '@asit/domain';
 import { describe, expect, it } from 'vitest';
-import { SequentialIds } from '../../../test-kit/src';
+import {
+  FixedClock,
+  InMemoryProjectRepository,
+  ManualScheduler,
+  SequentialIds,
+} from '../../../test-kit/src';
 import { EditorViewModel } from '../index';
 
 const site = { x: 0, y: 0, width: 100, height: 100 };
 const subnet = { x: 10, y: 10, width: 30, height: 30 };
 function editor() {
   const project = createEmptyProject({ id: 'p', name: 'Test', author: '', date: '2026-12-17' });
-  const vm = new EditorViewModel({ project, ids: new SequentialIds('e') });
+  const vm = new EditorViewModel({
+    project,
+    ids: new SequentialIds('e'),
+    saveProject: new SaveProjectUseCase(
+      new InMemoryProjectRepository(),
+      new FixedClock(new Date(0)),
+    ),
+    scheduler: new ManualScheduler(),
+  });
   vm.addNode('server', { x: 20, y: 20 });
   vm.addNode('router', { x: 150, y: 20 });
   vm.markSaved();

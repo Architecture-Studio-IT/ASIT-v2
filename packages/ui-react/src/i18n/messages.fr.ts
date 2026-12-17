@@ -1,9 +1,43 @@
 /** Tous les textes affichés (les view-models n'émettent que des codes). */
 export const messages = {
   appTitle: 'ASIT — Architect Studio IT',
-  create: 'Nouveau schéma',
   undo: 'Annuler',
   redo: 'Refaire',
+  back: 'Retour aux projets',
+  projects: {
+    list: 'Mes projets',
+    empty: 'Aucun projet',
+    loading: 'Chargement des projets…',
+    newProject: 'Nouveau projet',
+    name: 'Nom',
+    author: 'Auteur',
+    submit: 'Créer le projet',
+    updatedAt: 'Modifié le',
+    open: 'Ouvrir',
+    remove: 'Supprimer',
+    unreadable: 'Illisible',
+    confirmRemove: (name: string) =>
+      `Supprimer le projet « ${name} » ? Cette action est définitive.`,
+    errors: {
+      LOAD_FAILED: 'La liste des projets n’a pas pu être lue.',
+      NAME_REQUIRED: 'Donnez un nom au projet.',
+      SAVE_FAILED: 'Le projet n’a pas pu être enregistré.',
+      DELETE_FAILED: 'Le projet n’a pas pu être supprimé.',
+      NOT_FOUND: 'Ce projet est introuvable.',
+      PROJECT_CORRUPTED:
+        'Un projet enregistré est illisible : il ne peut pas être ouvert, mais vous pouvez le supprimer.',
+    },
+  },
+  meta: {
+    title: 'Informations du schéma',
+    fields: { title: 'Titre', version: 'Version', author: 'Auteur' },
+  },
+  saveStatus: {
+    saved: 'Enregistré',
+    saving: 'Enregistrement…',
+    unsaved: 'Non enregistré',
+    error: 'Échec de l’enregistrement',
+  },
   palette: 'Palette',
   canvas: 'Canevas',
   properties: 'Propriétés',

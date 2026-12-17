@@ -480,3 +480,21 @@ Ce fichier est la mémoire des décisions du projet. Il est lu par tous les agen
 - Décision : après récupération du distant, vérifier que dev et origin/dev désignent le même commit et partir de cette base pour tout nouveau ticket.
 - Alternatives écartées : se fier au seul résultat du pull ; réinitialiser automatiquement une branche en avance.
 - Conséquences : les agents interrompent le démarrage en cas de divergence et préservent les travaux locaux.
+
+## DEC-0052 — Enregistrement des projets : date, enregistrement automatique et entrées illisibles
+- Date : 2026-12-17
+- Statut : Active
+- Ticket : MVP-008
+- Contexte : l'écran des projets et l'éditeur doivent être reliés au stockage local (DEC-0044) sans perte de travail, avec une date de projet égale au jour de l'enregistrement et une entrée de stockage corrompue qui ne bloque pas l'écran.
+- Décision : `SaveProjectUseCase` date le projet (`meta.date`) du jour donné par `Clock` et renvoie la version enregistrée. L'éditeur planifie un enregistrement après chaque commande validée via un `Scheduler` injecté (port de `presenters`) ; une rafale de commandes n'en produit qu'un, les enregistrements sont séquentiels et le retour aux projets enregistre ce qui reste en attente. Les racines de composition fixent le délai (400 ms, `setTimeout`). Au chargement de la liste, chaque projet est relu : une entrée illisible reste listée (marquée « Illisible », non ouvrable, supprimable) et un message la signale. La confirmation de suppression est la boîte native `confirm` du navigateur.
+- Alternatives écartées : dater le projet dans le view-model (cas d'usage plus juste, une seule source) ; masquer l'entrée illisible (impossible alors de la supprimer) ; détecter la corruption seulement à l'ouverture (le critère demande un signalement au chargement) ; boîte de confirmation maison (plus de code pour la démo).
+- Conséquences : le chargement lit tous les projets (acceptable pour un stockage local de quelques schémas) ; une modification faite moins de 400 ms avant la fermeture de l'onglet peut être perdue ; `EditorViewModel` exige `saveProject` et `scheduler`.
+
+## DEC-0053 — Resynchroniser la branche de ticket avec dev avant de la terminer
+- Date : 2026-12-17
+- Statut : Active
+- Ticket : MVP-008
+- Contexte : MVP-008 est parti d'un `dev` à jour (DEC-0051), mais MVP-007 (#40) a été fusionné pendant le travail. Résultat : deux conflits (deux `DEC-0051` dans le journal, `editor-screen.tsx` modifié des deux côtés) et deux conflits sémantiques invisibles pour git (un e2e et un test de MVP-007 utilisaient le bouton « Nouveau schéma » et l'ancienne signature d'`AppViewModel`, retirés par MVP-008). La vérification de DEC-0051 ne couvre que le début du ticket.
+- Décision : avant de terminer un ticket ou d'ouvrir sa PR, lancer `pnpm sync:check` (`git fetch origin dev` puis `git merge-base --is-ancestor origin/dev HEAD`). S'il échoue : fusionner `origin/dev` dans la branche, résoudre, renuméroter ses propres décisions, rechercher les usages des éléments modifiés dans le code arrivé de `dev`, relancer `pnpm check` et les e2e, puis recommencer le contrôle.
+- Alternatives écartées : rebaser (réécrit une branche peut-être déjà poussée) ; compter sur la seule option GitHub « branche à jour obligatoire » (détection tardive, après l'ouverture de la PR, et aveugle aux conflits sémantiques).
+- Conséquences : une étape de plus en fin de ticket (`CLAUDE.md`, étape 8) ; les tickets menés en parallèle se réconcilient avant la revue, pas au moment du merge.

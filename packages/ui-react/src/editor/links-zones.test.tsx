@@ -2,6 +2,7 @@ import { AppViewModel } from '@asit/presenters';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { Position, ReactFlowProvider } from '@xyflow/react';
 import { afterEach, expect, it } from 'vitest';
+import { InMemoryProjectRepository, ManualScheduler } from '../../../test-kit/src';
 import { LinkEdge } from './link-edge';
 import { ZoneNode } from './zone-node';
 import { PropertiesPanel } from './properties-panel';
@@ -78,20 +79,23 @@ it('identifie le sous-réseau par son cadre et ses coordonnées réseau', () => 
   expect(screen.getByText(/VLAN 10/)).toBeTruthy();
   expect(screen.getByText(/10\.10\.10\.0\/24/)).toBeTruthy();
 });
-it('modifie les propriétés du lien et de la zone sélectionnés', () => {
+it('modifie les propriétés du lien et de la zone sélectionnés', async () => {
   let id = 0;
   const app = new AppViewModel({
     platform: 'web',
     ids: { next: () => String(++id) },
     clock: { now: () => new Date(0) },
+    repository: new InMemoryProjectRepository(),
+    scheduler: new ManualScheduler(),
   });
-  app.openEditor('p');
+  // Le projet reçoit l'identifiant « 1 » ; les éléments du schéma suivent.
+  await app.projects.create({ name: 'Test', author: '' });
   const editor = app.getSnapshot().editor;
   if (!editor) throw Error('Éditeur absent');
   editor.addNode('server', rect);
   editor.addNode('router', rect);
-  editor.connect('1', '2');
-  editor.select(['3']);
+  editor.connect('2', '3');
+  editor.select(['4']);
   const { rerender } = render(<PropertiesPanel state={editor.getSnapshot()} editor={editor} />);
   const change = (name: string, value: string) =>
     fireEvent.change(screen.getByLabelText(name), { target: { value } });
@@ -108,7 +112,7 @@ it('modifie les propriétés du lien et de la zone sélectionnés', () => {
     style: 'dashed',
   });
   editor.addZone('subnet', rect);
-  editor.select(['4']);
+  editor.select(['5']);
   rerender(<PropertiesPanel state={editor.getSnapshot()} editor={editor} />);
   change('Libellé', 'LAN');
   change('VLAN', '10');

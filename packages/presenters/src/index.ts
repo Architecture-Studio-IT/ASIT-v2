@@ -1,15 +1,25 @@
 export { ViewModel, type ReadableViewModel } from './core/view-model';
+export type { Scheduler } from './core/scheduler';
 export {
   AppViewModel,
+  type AppDependencies,
   type AppPlatform,
   type AppScreen,
   type AppSnapshot,
 } from './app/app.view-model';
 export { EditorHistory } from './editor/editor-history';
 export {
+  ProjectsViewModel,
+  type ProjectsDependencies,
+  type ProjectsErrorCode,
+  type ProjectsSnapshot,
+} from './projects/projects.view-model';
+export {
   EditorViewModel,
   type EditorSnapshot,
+  type MetaPatch,
   type NodePatch,
   type LinkPatch,
+  type SaveStatus,
   type ZonePatch,
 } from './editor/editor.view-model';

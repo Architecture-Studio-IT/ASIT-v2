@@ -4,12 +4,27 @@ import {
   validateProject,
   type Project,
 } from '@asit/domain';
+import { SaveProjectUseCase } from '@asit/application';
 import { describe, expect, it, vi } from 'vitest';
-import { SequentialIds } from '../../../test-kit/src';
+import {
+  FixedClock,
+  InMemoryProjectRepository,
+  ManualScheduler,
+  SequentialIds,
+} from '../../../test-kit/src';
 import { EditorViewModel } from '../index';
 
 const empty = createEmptyProject({ id: 'p', name: 'Test', author: '', date: '2026-12-17' });
-const editor = (project = empty) => new EditorViewModel({ project, ids: new SequentialIds('n') });
+const editor = (project = empty) =>
+  new EditorViewModel({
+    project,
+    ids: new SequentialIds('n'),
+    saveProject: new SaveProjectUseCase(
+      new InMemoryProjectRepository(),
+      new FixedClock(new Date(0)),
+    ),
+    scheduler: new ManualScheduler(),
+  });
 const position = { x: 10, y: 20 };
 
 describe('EditorViewModel', () => {

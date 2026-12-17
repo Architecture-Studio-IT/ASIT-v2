@@ -1,9 +1,26 @@
-import { AppViewModel } from '@asit/presenters';
+import { KeyValueProjectRepository } from '@asit/client-infra';
+import { WebKeyValueStore } from '@asit/platform-web';
+import { AppViewModel, type Scheduler } from '@asit/presenters';
 
-/** Racine de composition web : view-model de la coquille, plateforme « web ». */
-export const composeApp = (): AppViewModel =>
-  new AppViewModel({
+/** Délai de l'enregistrement automatique après la dernière modification. */
+const AUTOSAVE_DELAY_MS = 400;
+
+const timerScheduler: Scheduler = {
+  schedule: (task) => {
+    const handle = setTimeout(task, AUTOSAVE_DELAY_MS);
+    return () => clearTimeout(handle);
+  },
+};
+
+/** Racine de composition web : projets dans le `localStorage` fourni, plateforme « web ». */
+export const composeApp = (storage: Pick<Storage, 'getItem' | 'setItem'>): AppViewModel => {
+  const app = new AppViewModel({
     platform: 'web',
     ids: { next: () => crypto.randomUUID() },
     clock: { now: () => new Date() },
+    repository: new KeyValueProjectRepository(new WebKeyValueStore(storage)),
+    scheduler: timerScheduler,
   });
+  void app.projects.load();
+  return app;
+};

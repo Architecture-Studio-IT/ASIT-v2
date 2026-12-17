@@ -2,7 +2,8 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 test.beforeEach(async ({ page }) => {
   await page.goto('/');
-  await page.getByRole('button', { name: 'Nouveau schéma' }).click();
+  await page.getByLabel('Nom').fill('Schéma e2e');
+  await page.getByRole('button', { name: 'Créer le projet' }).click();
 });
 test('ajout clavier et souris, déplacement, renommage et suppression réversibles', async ({
   page,

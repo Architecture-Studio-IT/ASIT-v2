@@ -18,6 +18,7 @@
   },
   "devDependencies": {
     "@asit/application": "workspace:*",
+    "@asit/client-infra": "workspace:*",
     "@asit/contracts": "workspace:*",
     "@asit/platform-desktop": "workspace:*",
     "@asit/presenters": "workspace:*",

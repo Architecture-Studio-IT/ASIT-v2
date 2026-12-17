@@ -5,7 +5,8 @@ test('relier deux équipements, qualifier le flux et rattacher un serveur au VLA
 }) => {
   await page.goto('/');
   const button = (name: string) => page.getByRole('button', { name, exact: true });
-  await button('Nouveau schéma').click();
+  await page.getByLabel('Nom').fill('Liens et zones');
+  await button('Créer le projet').click();
   await button('Serveur').click();
   await button('Routeur').click();
   const server = page.getByRole('group', { name: 'Serveur', exact: true });

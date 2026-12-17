@@ -21,3 +21,16 @@ it('enregistre puis actualise le même projet sans dupliquer son résumé', asyn
     { id: project.id, name: 'Siège', updatedAt: '2026-12-17T10:00:00.500Z' },
   ]);
 });
+
+it('date le projet du jour de l’enregistrement et renvoie la version enregistrée', async () => {
+  const repository = new KeyValueProjectRepository(new InMemoryKeyValueStore());
+  const clock = new FixedClock(new Date('2026-12-17T10:00:00Z'));
+  const project = new CreateProjectUseCase(new SequentialIds(), clock).execute({
+    name: 'Agence',
+    author: 'Léa',
+  });
+  clock.advance(2 * 24 * 3600 * 1000);
+  const saved = await new SaveProjectUseCase(repository, clock).execute(project);
+  expect(saved.meta.date).toBe('2026-12-19');
+  expect(await repository.get(project.id)).toEqual(ok(saved));
+});

@@ -28,6 +28,7 @@
     "format:check": "prettier --check .",
     "typecheck": "turbo run typecheck",
     "check": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm test",
+    "sync:check": "git fetch origin dev && git merge-base --is-ancestor origin/dev HEAD",
     "db:generate": "pnpm --filter @asit/api run db:generate",
     "db:migrate": "pnpm --filter @asit/api run db:migrate",
     "db:seed": "pnpm --filter @asit/api run db:seed",

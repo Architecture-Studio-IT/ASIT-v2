@@ -78,6 +78,13 @@ Dépôt : `Architecture-Studio-IT/ASIT-v2`. Project : « ASIT Orga », n°1 (org
    l'agent lui-même une fois les checks verts. Jamais de force-push sur `main`, jamais de réécriture
    d'historique partagé.
 7. Le titre de la PR est un Conventional Commit en anglais.
+8. **Avant de terminer un ticket ou d'ouvrir la PR** (DEC-0053), `dev` a pu avancer pendant le travail : lancer
+   `pnpm sync:check` (échoue si la branche ne contient pas `origin/dev`). En cas d'échec, fusionner `origin/dev` dans
+   la branche (`git merge origin/dev`, jamais de rebase d'une branche poussée), résoudre les conflits, renuméroter ses
+   propres `DEC-NNNN` après celles arrivées sur `dev`, puis chercher les **conflits sémantiques** que git ne voit pas :
+   code ou tests venus de `dev` qui utilisent un texte, un bouton ou une signature que le ticket a modifiés
+   (`git diff --name-only HEAD...origin/dev` puis recherche des identifiants changés). Relancer ensuite `pnpm check`
+   et les e2e, puis revenir à `pnpm sync:check`.
 
 ## Tests
 - Chaque ticket livre **ses propres tests** (unitaires, intégration, e2e selon la section « Tests attendus »).
