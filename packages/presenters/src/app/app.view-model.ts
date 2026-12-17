@@ -1,5 +1,6 @@
 import {
   CreateProjectUseCase,
+  CreateSampleProjectUseCase,
   DeleteProjectUseCase,
   ExportDiagramUseCase,
   ListProjectsUseCase,
@@ -59,6 +60,7 @@ export class AppViewModel extends ViewModel<AppSnapshot> {
       listProjects: new ListProjectsUseCase(repository),
       openProject: new OpenProjectUseCase(repository),
       createProject: new CreateProjectUseCase(ids, clock),
+      createSampleProject: new CreateSampleProjectUseCase(ids, clock, repository),
       saveProject: this.#saveProject,
       deleteProject: new DeleteProjectUseCase(repository),
       onOpen: (project) => this.openEditor(project),

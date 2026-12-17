@@ -37,6 +37,7 @@ const arrow = { type: MarkerType.ArrowClosed, color: '#415875', width: 8, height
 const grid = 16;
 const width = 12 * grid;
 const height = 4 * grid;
+const fitViewOptions = { maxZoom: 1 };
 // DEC-0050 : le modèle stocke le centre, React Flow déplace le coin supérieur gauche.
 const centerOf = ({ x, y }: XYPosition) => ({ x: x + width / 2, y: y + height / 2 });
 type Props = { editor: EditorViewModel; state: EditorSnapshot };
@@ -52,6 +53,8 @@ function Workspace({ editor, state }: Props) {
   const { screenToFlowPosition } = useReactFlow();
   const [drag, setDrag] = useState<FlowNode>();
   const [resize, setResize] = useState<{ id: string; rect: Zone['rect'] }>();
+  // Un projet rouvert (dont l'exemple) est cadré à l'ouverture ; un schéma vide garde la vue par défaut.
+  const [fitOnOpen] = useState(() => state.nodes.length + state.zones.length > 0);
   const zones: FlowZone[] = state.zones.map((zone) => {
     const rect = resize?.id === zone.id ? resize.rect : zone.rect;
     return {
@@ -173,6 +176,8 @@ function Workspace({ editor, state }: Props) {
           nodes={[...zones, ...nodes]}
           edges={edges}
           edgeTypes={edgeTypes}
+          fitView={fitOnOpen}
+          fitViewOptions={fitViewOptions}
           elevateNodesOnSelect={false}
           onConnect={({ source, target }) => {
             const added = editor.connect(source, target);

@@ -1,5 +1,6 @@
 import type {
   CreateProjectUseCase,
+  CreateSampleProjectUseCase,
   DeleteProjectUseCase,
   ListProjectsUseCase,
   OpenProjectUseCase,
@@ -30,6 +31,7 @@ export interface ProjectsDependencies {
   readonly listProjects: ListProjectsUseCase;
   readonly openProject: OpenProjectUseCase;
   readonly createProject: CreateProjectUseCase;
+  readonly createSampleProject: CreateSampleProjectUseCase;
   readonly saveProject: SaveProjectUseCase;
   readonly deleteProject: DeleteProjectUseCase;
   /** Appelé avec le projet à ouvrir dans l'éditeur (créé ou relu). */
@@ -75,6 +77,18 @@ export class ProjectsViewModel extends ViewModel<ProjectsSnapshot> {
       return this.#fail('SAVE_FAILED');
     }
     this.deps.onOpen(saved);
+    await this.load();
+  }
+
+  /** Crée un nouvel exemplaire du projet d'exemple, l'enregistre puis l'ouvre. */
+  async createSample(): Promise<void> {
+    let sample: Project;
+    try {
+      sample = await this.deps.createSampleProject.execute();
+    } catch {
+      return this.#fail('SAVE_FAILED');
+    }
+    this.deps.onOpen(sample);
     await this.load();
   }
 

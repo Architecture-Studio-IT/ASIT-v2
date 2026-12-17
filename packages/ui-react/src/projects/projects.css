@@ -13,8 +13,15 @@
   margin: 0 auto;
   font-size: 14px;
 }
-.projects h2 {
+.projects__header {
   grid-area: title;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.projects h2 {
   margin: 0;
 }
 .projects h3 {

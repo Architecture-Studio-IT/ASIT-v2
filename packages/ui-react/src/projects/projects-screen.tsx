@@ -14,7 +14,12 @@ export function ProjectsScreen({ projects }: { projects: ProjectsViewModel }) {
 
   return (
     <div className="projects">
-      <h2>{messages.screens.projects}</h2>
+      <header className="projects__header">
+        <h2>{messages.screens.projects}</h2>
+        <button className="projects__sample" onClick={() => void projects.createSample()}>
+          {text.loadSample}
+        </button>
+      </header>
       {state.errorCode && (
         <p className="projects__error" role="alert">
           {text.errors[state.errorCode]}
