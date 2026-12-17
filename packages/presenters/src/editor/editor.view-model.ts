@@ -24,6 +24,8 @@ export interface EditorSnapshot extends Pick<Diagram, 'nodes' | 'links' | 'zones
   readonly activeView: DiagramView;
   readonly selection: readonly string[];
   readonly palette: readonly NodeType[];
+  readonly selectedNode?: DiagramNode | undefined;
+  readonly fields: readonly ('ip' | 'technology' | 'model')[];
   readonly nodeZones: Readonly<Record<string, readonly string[]>>;
   readonly completeness: { readonly linksWithoutProtocol: readonly string[] };
   readonly canUndo: boolean;
@@ -47,6 +49,22 @@ function existingIds({ nodes, links, zones }: Elements, ids: readonly string[]):
   return [...new Set(ids)].filter((id) => available.has(id));
 }
 
+const fieldsByType = {
+  server: ['ip', 'model'],
+  switch: ['ip', 'model'],
+  router: ['ip', 'model'],
+  firewall: ['ip', 'model'],
+  storage: ['ip', 'model'],
+  endpoint: ['ip', 'model'],
+  internet: [],
+  'cloud-gateway': ['ip'],
+  application: ['technology'],
+  middleware: ['technology'],
+  database: ['technology'],
+  'cloud-service': ['technology'],
+  'external-actor': [],
+} as const satisfies Record<NodeType, EditorSnapshot['fields']>;
+
 function snapshot(
   history: EditorHistory,
   saved: Project,
@@ -54,7 +72,11 @@ function snapshot(
   selection: readonly string[],
 ): EditorSnapshot {
   const { nodes, links, zones } = history.project[activeView];
+  const selectedNode =
+    selection.length === 1 ? nodes.find((n) => n.id === selection[0]) : undefined;
   return {
+    selectedNode,
+    fields: selectedNode ? fieldsByType[selectedNode.type] : [],
     activeView,
     nodes,
     links,
@@ -94,12 +116,16 @@ export class EditorViewModel extends ViewModel<EditorSnapshot> {
     this.setState(snapshot(this.#history, this.#saved, view, []));
   }
 
-  addNode(type: NodeType, position: Point): Result<string, 'NODE_TYPE_NOT_IN_VIEW'> {
+  addNode(
+    type: NodeType,
+    position: Point,
+    label: string = type,
+  ): Result<string, 'NODE_TYPE_NOT_IN_VIEW'> {
     this.#history.endMove();
     const { nodes, palette } = this.getSnapshot();
     if (!palette.includes(type)) return err('NODE_TYPE_NOT_IN_VIEW');
     const id = this.#ids.next();
-    this.#commit({ nodes: [...nodes, { id, type, label: type, position: { ...position } }] });
+    this.#commit({ nodes: [...nodes, { id, type, label, position: { ...position } }] });
     return ok(id);
   }
 
@@ -219,7 +245,7 @@ export class EditorViewModel extends ViewModel<EditorSnapshot> {
     this.#history.endMove();
     const state = this.getSnapshot();
     const selection = existingIds(state, ids);
-    this.setState({ ...state, selection });
+    this.setState(snapshot(this.#history, this.#saved, state.activeView, selection));
   }
 
   deleteSelection(): void {

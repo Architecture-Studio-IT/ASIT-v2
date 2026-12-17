@@ -14,8 +14,9 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@asit/presenters": "workspace:*",
     "@asit/design-tokens": "workspace:*",
+    "@asit/presenters": "workspace:*",
+    "@xyflow/react": "catalog:",
     "react": "catalog:",
     "react-dom": "catalog:"
   },
