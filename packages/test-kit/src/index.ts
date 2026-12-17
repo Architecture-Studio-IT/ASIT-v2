@@ -1,4 +1,11 @@
-import type { Clock, IdGenerator, KeyValueStore } from '@asit/application';
+import type {
+  Clock,
+  IdGenerator,
+  KeyValueStore,
+  ProjectRepository,
+  ProjectSummary,
+} from '@asit/application';
+import { err, ok, type Project, type Result } from '@asit/domain';
 
 export class InMemoryKeyValueStore implements KeyValueStore {
   readonly data = new Map<string, string>();
@@ -37,5 +44,65 @@ export class SequentialIds implements IdGenerator {
   next(): string {
     this.#counter += 1;
     return `${this.prefix}-${this.#counter}`;
+  }
+}
+
+/** Dépôt de projets en mémoire ; `corrupted` simule des entrées illisibles, `failure` un stockage en panne. */
+export class InMemoryProjectRepository implements ProjectRepository {
+  readonly projects = new Map<string, Project>();
+  readonly summaries = new Map<string, ProjectSummary>();
+  readonly corrupted = new Set<string>();
+  failure: Error | null = null;
+
+  list(): Promise<ProjectSummary[]> {
+    if (this.failure) return Promise.reject(this.failure);
+    const entries = [...this.summaries.values()];
+    return Promise.resolve(
+      entries.sort((a, b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt)),
+    );
+  }
+
+  get(id: string): Promise<Result<Project, 'NOT_FOUND' | 'PROJECT_CORRUPTED'>> {
+    if (this.corrupted.has(id)) return Promise.resolve(err('PROJECT_CORRUPTED'));
+    const project = this.projects.get(id);
+    return Promise.resolve(project ? ok(project) : err('NOT_FOUND'));
+  }
+
+  save(project: Project, updatedAt: string): Promise<void> {
+    if (this.failure) return Promise.reject(this.failure);
+    this.projects.set(project.id, project);
+    this.summaries.set(project.id, { id: project.id, name: project.meta.name, updatedAt });
+    return Promise.resolve();
+  }
+
+  delete(id: string): Promise<void> {
+    if (this.failure) return Promise.reject(this.failure);
+    this.projects.delete(id);
+    this.summaries.delete(id);
+    this.corrupted.delete(id);
+    return Promise.resolve();
+  }
+}
+
+/** Planificateur piloté par le test : les tâches ne s'exécutent qu'à l'appel de `runAll()`. */
+export class ManualScheduler {
+  readonly #tasks = new Set<() => void>();
+
+  get pending(): number {
+    return this.#tasks.size;
+  }
+
+  schedule(task: () => void): () => void {
+    const entry = () => task();
+    this.#tasks.add(entry);
+    return () => {
+      this.#tasks.delete(entry);
+    };
+  }
+
+  runAll(): void {
+    const tasks = [...this.#tasks];
+    this.#tasks.clear();
+    for (const task of tasks) task();
   }
 }

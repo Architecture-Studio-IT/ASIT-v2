@@ -345,6 +345,9 @@ importers:
       '@asit/application':
         specifier: workspace:*
         version: link:../../packages/application
+      '@asit/client-infra':
+        specifier: workspace:*
+        version: link:../../packages/client-infra
       '@asit/contracts':
         specifier: workspace:*
         version: link:../../packages/contracts
@@ -387,6 +390,9 @@ importers:
       '@asit/application':
         specifier: workspace:*
         version: link:../../packages/application
+      '@asit/client-infra':
+        specifier: workspace:*
+        version: link:../../packages/client-infra
       '@asit/platform-web':
         specifier: workspace:*
         version: link:../../packages/platform-web

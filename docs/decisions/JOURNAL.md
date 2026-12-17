@@ -471,3 +471,12 @@ Ce fichier est la mémoire des décisions du projet. Il est lu par tous les agen
 - Décision : `position` désigne le centre absolu du nœud. Les bords sont inclus. Le parent est le plus petit rectangle contenant toute la zone et de surface strictement supérieure.
 - Alternatives écartées : déduire le centre des dimensions du rendu ; rattacher deux rectangles identiques l'un à l'autre.
 - Conséquences : le rendu doit respecter cet ancrage. Les zones de même surface restent dans l'ordre du schéma sans créer de cycle.
+
+## DEC-0051 — Enregistrement des projets : date, enregistrement automatique et entrées illisibles
+- Date : 2026-12-17
+- Statut : Active
+- Ticket : MVP-008
+- Contexte : l'écran des projets et l'éditeur doivent être reliés au stockage local (DEC-0044) sans perte de travail, avec une date de projet égale au jour de l'enregistrement et une entrée de stockage corrompue qui ne bloque pas l'écran.
+- Décision : `SaveProjectUseCase` date le projet (`meta.date`) du jour donné par `Clock` et renvoie la version enregistrée. L'éditeur planifie un enregistrement après chaque commande validée via un `Scheduler` injecté (port de `presenters`) ; une rafale de commandes n'en produit qu'un, les enregistrements sont séquentiels et le retour aux projets enregistre ce qui reste en attente. Les racines de composition fixent le délai (400 ms, `setTimeout`). Au chargement de la liste, chaque projet est relu : une entrée illisible reste listée (marquée « Illisible », non ouvrable, supprimable) et un message la signale. La confirmation de suppression est la boîte native `confirm` du navigateur.
+- Alternatives écartées : dater le projet dans le view-model (cas d'usage plus juste, une seule source) ; masquer l'entrée illisible (impossible alors de la supprimer) ; détecter la corruption seulement à l'ouverture (le critère demande un signalement au chargement) ; boîte de confirmation maison (plus de code pour la démo).
+- Conséquences : le chargement lit tous les projets (acceptable pour un stockage local de quelques schémas) ; une modification faite moins de 400 ms avant la fermeture de l'onglet peut être perdue ; `EditorViewModel` exige `saveProject` et `scheduler`.

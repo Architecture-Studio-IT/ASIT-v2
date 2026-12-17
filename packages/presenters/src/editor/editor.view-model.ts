@@ -1,4 +1,4 @@
-import type { IdGenerator } from '@asit/application';
+import type { IdGenerator, SaveProjectUseCase } from '@asit/application';
 import {
   err,
   nodeTypesOf,
@@ -11,16 +11,22 @@ import {
   type NodeType,
   type Point,
   type Project,
+  type ProjectMeta,
   type Rect,
   type Result,
   type Zone,
   type ZoneKind,
 } from '@asit/domain';
+import type { Scheduler } from '../core/scheduler';
 import { ViewModel } from '../core/view-model';
 import { EditorHistory } from './editor-history';
 import { withZoneParents, zonesContaining } from './zone-geometry';
 
+export type SaveStatus = 'saved' | 'saving' | 'unsaved' | 'error';
+
 export interface EditorSnapshot extends Pick<Diagram, 'nodes' | 'links' | 'zones'> {
+  readonly meta: ProjectMeta;
+  readonly saveStatus: SaveStatus;
   readonly activeView: DiagramView;
   readonly selection: readonly string[];
   readonly palette: readonly NodeType[];
@@ -41,8 +47,22 @@ export type LinkPatch = Partial<
   Pick<DiagramLink, 'protocol' | 'bandwidth' | 'direction' | 'style'>
 > & { readonly port?: string | number };
 export type ZonePatch = Partial<Pick<Zone, 'label' | 'cidr' | 'vlanId'>>;
+export type MetaPatch = Partial<Pick<ProjectMeta, 'title' | 'version' | 'author'>>;
 
 type Elements = Pick<Diagram, 'nodes' | 'links' | 'zones'>;
+
+interface SaveState {
+  /** Dernière version du projet enregistrée (ou ouverte). */
+  readonly saved: Project;
+  readonly saving: boolean;
+  readonly failed: boolean;
+}
+
+function saveStatusOf(project: Project, { saved, saving, failed }: SaveState): SaveStatus {
+  if (saving) return 'saving';
+  if (failed) return 'error';
+  return project === saved ? 'saved' : 'unsaved';
+}
 
 function existingIds({ nodes, links, zones }: Elements, ids: readonly string[]): string[] {
   const available = new Set([...nodes, ...links, ...zones].map((item) => item.id));
@@ -67,7 +87,7 @@ const fieldsByType = {
 
 function snapshot(
   history: EditorHistory,
-  saved: Project,
+  save: SaveState,
   activeView: DiagramView,
   selection: readonly string[],
 ): EditorSnapshot {
@@ -75,6 +95,8 @@ function snapshot(
   const selectedNode =
     selection.length === 1 ? nodes.find((n) => n.id === selection[0]) : undefined;
   return {
+    meta: history.project.meta,
+    saveStatus: saveStatusOf(history.project, save),
     selectedNode,
     fields: selectedNode ? fieldsByType[selectedNode.type] : [],
     activeView,
@@ -89,21 +111,38 @@ function snapshot(
     palette: nodeTypesOf(activeView),
     canUndo: history.canUndo,
     canRedo: history.canRedo,
-    dirty: history.project !== saved,
+    dirty: history.project !== save.saved,
   };
 }
 
 export class EditorViewModel extends ViewModel<EditorSnapshot> {
   readonly #ids: IdGenerator;
   readonly #history: EditorHistory;
-  #saved: Project;
+  readonly #saveProject: SaveProjectUseCase;
+  readonly #scheduler: Scheduler;
+  #save: SaveState;
+  #saveQueue: Promise<void> = Promise.resolve();
+  #cancelScheduledSave: (() => void) | undefined;
 
-  constructor({ project, ids }: { project: Project; ids: IdGenerator }) {
+  constructor({
+    project,
+    ids,
+    saveProject,
+    scheduler,
+  }: {
+    project: Project;
+    ids: IdGenerator;
+    saveProject: SaveProjectUseCase;
+    scheduler: Scheduler;
+  }) {
     const history = new EditorHistory(project);
-    super(snapshot(history, project, 'network', []));
+    const save = { saved: project, saving: false, failed: false };
+    super(snapshot(history, save, 'network', []));
     this.#ids = ids;
     this.#history = history;
-    this.#saved = project;
+    this.#saveProject = saveProject;
+    this.#scheduler = scheduler;
+    this.#save = save;
   }
 
   getProject(): Project {
@@ -113,7 +152,25 @@ export class EditorViewModel extends ViewModel<EditorSnapshot> {
   setActiveView(view: DiagramView): void {
     this.#history.endMove();
     if (view === this.getSnapshot().activeView) return;
-    this.setState(snapshot(this.#history, this.#saved, view, []));
+    this.setState(snapshot(this.#history, this.#save, view, []));
+  }
+
+  updateMeta(patch: MetaPatch): void {
+    this.#history.endMove();
+    const project = this.getProject();
+    const meta = { ...project.meta };
+    let changed = false;
+    for (const key of ['title', 'version', 'author'] as const) {
+      const value = patch[key];
+      if (value !== undefined && value !== meta[key]) {
+        meta[key] = value;
+        changed = true;
+      }
+    }
+    if (!changed) return;
+    this.#history.commit({ ...project, meta });
+    const { activeView, selection } = this.getSnapshot();
+    this.#changed(activeView, selection);
   }
 
   addNode(
@@ -245,7 +302,7 @@ export class EditorViewModel extends ViewModel<EditorSnapshot> {
     this.#history.endMove();
     const state = this.getSnapshot();
     const selection = existingIds(state, ids);
-    this.setState(snapshot(this.#history, this.#saved, state.activeView, selection));
+    this.setState(snapshot(this.#history, this.#save, state.activeView, selection));
   }
 
   deleteSelection(): void {
@@ -265,7 +322,7 @@ export class EditorViewModel extends ViewModel<EditorSnapshot> {
     const endpoint = activeView === 'network' ? 'serverId' : 'applicationId';
     const hosting = project.hosting.filter((link) => !removed.has(link[endpoint]));
     this.#history.commit({ ...project, [activeView]: diagram, hosting });
-    this.setState(snapshot(this.#history, this.#saved, activeView, []));
+    this.#changed(activeView, []);
   }
 
   undo(): void {
@@ -280,8 +337,49 @@ export class EditorViewModel extends ViewModel<EditorSnapshot> {
 
   markSaved(): void {
     this.#history.endMove();
-    this.#saved = this.getProject();
-    if (this.getSnapshot().dirty) this.setState({ ...this.getSnapshot(), dirty: false });
+    if (this.getSnapshot().saveStatus === 'saved') return;
+    this.#setSave({ saved: this.getProject(), saving: false, failed: false });
+  }
+
+  /**
+   * Enregistre la version courante via `SaveProjectUseCase` (annule l'enregistrement planifié).
+   * Les enregistrements sont séquentiels ; un projet déjà enregistré n'est pas réécrit.
+   */
+  save(): Promise<void> {
+    this.#cancelScheduledSave?.();
+    this.#cancelScheduledSave = undefined;
+    this.#history.endMove();
+    const project = this.getProject();
+    this.#saveQueue = this.#saveQueue.then(() => this.#persist(project));
+    return this.#saveQueue;
+  }
+
+  async #persist(project: Project): Promise<void> {
+    if (project === this.#save.saved && !this.#save.failed) return;
+    this.#setSave({ ...this.#save, saving: true });
+    try {
+      await this.#saveProject.execute(project);
+      this.#setSave({ saved: project, saving: false, failed: false });
+    } catch {
+      // L'échec est exposé par `saveStatus: 'error'` ; la prochaine commande relance l'enregistrement.
+      this.#setSave({ ...this.#save, saving: false, failed: true });
+    }
+  }
+
+  #setSave(save: SaveState): void {
+    this.#save = save;
+    const { activeView, selection } = this.getSnapshot();
+    this.setState(snapshot(this.#history, save, activeView, selection));
+  }
+
+  /** Publie un changement validé du projet et planifie son enregistrement automatique. */
+  #changed(activeView: DiagramView, selection: readonly string[]): void {
+    this.setState(snapshot(this.#history, this.#save, activeView, selection));
+    this.#cancelScheduledSave?.();
+    this.#cancelScheduledSave = this.#scheduler.schedule(() => {
+      this.#cancelScheduledSave = undefined;
+      void this.save();
+    });
   }
 
   #commit(changes: Partial<Elements>, movingId?: string): void {
@@ -289,12 +387,12 @@ export class EditorViewModel extends ViewModel<EditorSnapshot> {
     const { activeView, selection } = this.getSnapshot();
     const diagram = { ...project[activeView], ...changes };
     this.#history.commit({ ...project, [activeView]: diagram }, movingId);
-    this.setState(snapshot(this.#history, this.#saved, activeView, selection));
+    this.#changed(activeView, selection);
   }
 
   #restore(): void {
     const { activeView, selection } = this.getSnapshot();
     const remaining = existingIds(this.getProject()[activeView], selection);
-    this.setState(snapshot(this.#history, this.#saved, activeView, remaining));
+    this.#changed(activeView, remaining);
   }
 }

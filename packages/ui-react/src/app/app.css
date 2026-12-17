@@ -1,5 +1,6 @@
 @import '@xyflow/react/dist/style.css';
 @import '../editor/editor.css';
+@import '../projects/projects.css';
 body {
   margin: 0;
 }
@@ -38,30 +39,8 @@ body {
   padding: var(--space-lg);
 }
 
-.projects {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  flex-wrap: wrap;
-}
-.projects h2 {
-  margin: 0;
-}
 .app-shell button {
   cursor: pointer;
-}
-.projects button {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font: inherit;
-  font-weight: 600;
-  background: var(--color-accent);
-  color: white;
-  border: none;
-  border-radius: 6px;
-  padding: 12px 18px;
 }
 .app-shell :focus-visible {
   outline: 3px solid var(--color-accent);
