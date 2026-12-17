@@ -27,7 +27,12 @@ const coords = {
 it('annote le flux et adapte les flèches et le trait', () => {
   const { container, rerender } = render(
     <svg>
-      <LinkEdge {...coords} data={{ link, missing: false }} markerStart="start" markerEnd="end" />
+      <LinkEdge
+        {...coords}
+        data={{ link, missingProtocol: false, missingDirection: false }}
+        markerStart="start"
+        markerEnd="end"
+      />
     </svg>,
   );
   expect(screen.getByText('HTTPS:443')).toBeTruthy();
@@ -39,7 +44,11 @@ it('annote le flux et adapte les flèches et le trait', () => {
     <svg>
       <LinkEdge
         {...coords}
-        data={{ link: { ...link, direction: 'both', style: 'thick' }, missing: false }}
+        data={{
+          link: { ...link, direction: 'both', style: 'thick' },
+          missingProtocol: false,
+          missingDirection: false,
+        }}
         markerStart="start"
         markerEnd="end"
       />
@@ -53,7 +62,8 @@ it('annote le flux et adapte les flèches et le trait', () => {
         {...coords}
         data={{
           link: { ...link, direction: 'none', style: 'dashed', protocol: '' },
-          missing: true,
+          missingProtocol: true,
+          missingDirection: false,
         }}
         markerEnd="end"
       />
@@ -62,6 +72,30 @@ it('annote le flux et adapte les flèches et le trait', () => {
   expect(path?.hasAttribute('marker-end')).toBe(false);
   expect(path?.style.strokeDasharray).toBeTruthy();
   expect(screen.getByText(/protocole manquant/i).querySelector('svg')).toBeTruthy();
+  expect(screen.queryByText(/sens manquant/i)).toBeNull();
+});
+it('signale un flux fonctionnel sans sens par une icône et un texte', () => {
+  render(
+    <svg>
+      <LinkEdge
+        {...coords}
+        data={{
+          link: {
+            id: 'l',
+            from: 'a',
+            to: 'b',
+            direction: 'none',
+            style: 'solid',
+            protocol: 'AMQP',
+          },
+          missingProtocol: false,
+          missingDirection: true,
+        }}
+      />
+    </svg>,
+  );
+  expect(screen.getByText('AMQP')).toBeTruthy();
+  expect(screen.getByText(/sens manquant/i).querySelector('svg')).toBeTruthy();
 });
 const rect = { x: 0, y: 0, width: 352, height: 224 };
 it('identifie le sous-réseau par son cadre et ses coordonnées réseau', () => {

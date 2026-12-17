@@ -56,9 +56,23 @@ export const messages = {
   kinds: { site: 'Site', subnet: 'Sous-réseau', dmz: 'DMZ', cloud: 'Cloud', domain: 'Domaine' },
   directions: { none: 'Aucune flèche', forward: 'Une flèche', both: 'Deux flèches' },
   styles: { solid: 'Plein', dashed: 'Pointillé', thick: 'Épais' },
+  /** Nature des flux fonctionnels (NORMES_ET_DESIGNER §3.2) : synchrone en plein, asynchrone en pointillé. */
+  flowStyles: {
+    solid: 'Synchrone (trait plein)',
+    dashed: 'Asynchrone (pointillé)',
+    thick: 'Épais',
+  },
   missingProtocol: 'Protocole manquant',
+  missingDirection: 'Sens manquant',
   hint: 'Cliquez ou glissez un élément sur le canevas.',
   views: { network: 'Réseau', functional: 'Fonctionnel' },
+  viewSwitcher: 'Vue du schéma',
+  hosting: {
+    hostedOn: 'Hébergée sur',
+    noServer: 'Aucun serveur',
+    hosts: 'Héberge',
+    noApplication: 'Aucune application hébergée.',
+  },
   types: {
     server: 'Serveur',
     switch: 'Switch',

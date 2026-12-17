@@ -24,11 +24,22 @@
   font-size: 18px;
   margin: 0;
 }
-.toolbar span {
-  color: var(--muted);
+.view-switcher {
+  display: flex;
+  gap: 4px;
   padding-left: 12px;
   border-left: 1px solid var(--line);
   margin-right: auto;
+}
+.editor .toolbar .view-switcher button {
+  border-color: transparent;
+  color: var(--muted);
+}
+.editor .toolbar .view-switcher button[aria-selected='true'] {
+  color: var(--color-accent);
+  background: #eff6ff;
+  border-color: #acc6ed;
+  box-shadow: inset 0 -2px 0 var(--color-accent);
 }
 .editor :is(.toolbar, .palette) button {
   font: inherit;
@@ -123,6 +134,27 @@
   display: block;
   font-weight: 500;
   margin-bottom: 16px;
+}
+.properties h4 {
+  margin: 0 0 8px;
+  font-size: 14px;
+}
+.properties .hosted {
+  margin: 0 0 16px;
+  padding-left: 20px;
+  line-height: 1.55;
+}
+.missing {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: #995000;
+  font-weight: 500;
+}
+.missing svg {
+  flex: none;
+  /* React Flow positionne en absolu tout svg des liens, y compris dans le libellé. */
+  position: static;
 }
 .properties :is(input, textarea, select) {
   background: white;
@@ -255,10 +287,10 @@
   text-align: center;
   line-height: 32px;
 }
-.link-label span {
+.link-label > span {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: 8px;
   pointer-events: all;
   background: white;
   border: 1px solid #9cadc1;
@@ -269,10 +301,7 @@
   font-weight: 500;
   cursor: pointer;
 }
-.link-label svg {
-  color: #995000;
-}
-.selected .link-label span {
+.selected .link-label > span {
   border-color: var(--color-accent);
   color: var(--color-accent);
 }

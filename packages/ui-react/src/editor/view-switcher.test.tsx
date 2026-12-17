@@ -1,0 +1,30 @@
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { afterEach, expect, it, vi } from 'vitest';
+import { ViewSwitcher } from './view-switcher';
+afterEach(cleanup);
+it('annonce l’onglet actif et transmet la vue choisie', () => {
+  const change = vi.fn();
+  render(<ViewSwitcher active="network" onChange={change} />);
+  expect(screen.getByRole('tablist', { name: 'Vue du schéma' })).toBeTruthy();
+  const network = screen.getByRole('tab', { name: 'Réseau' });
+  const functional = screen.getByRole('tab', { name: 'Fonctionnel' });
+  expect(network.getAttribute('aria-selected')).toBe('true');
+  expect(functional.getAttribute('aria-selected')).toBe('false');
+  expect(functional.tabIndex).toBe(-1);
+  fireEvent.click(functional);
+  expect(change).toHaveBeenCalledWith('functional');
+});
+it('passe d’un onglet à l’autre au clavier', () => {
+  const change = vi.fn();
+  render(<ViewSwitcher active="network" onChange={change} />);
+  const network = screen.getByRole('tab', { name: 'Réseau' });
+  fireEvent.keyDown(network, { key: 'ArrowRight' });
+  expect(change).toHaveBeenLastCalledWith('functional');
+  expect(document.activeElement).toBe(screen.getByRole('tab', { name: 'Fonctionnel' }));
+  fireEvent.keyDown(network, { key: 'ArrowLeft' });
+  expect(change).toHaveBeenLastCalledWith('functional');
+  fireEvent.keyDown(network, { key: 'Home' });
+  expect(change).toHaveBeenLastCalledWith('network');
+  fireEvent.keyDown(network, { key: 'a' });
+  expect(change).toHaveBeenCalledTimes(3);
+});

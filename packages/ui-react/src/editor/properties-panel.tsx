@@ -1,5 +1,6 @@
 import type { EditorSnapshot, NodePatch, EditorViewModel } from '@asit/presenters';
 import { messages } from '../i18n/messages.fr';
+import { Missing } from './link-edge';
 export function PropertiesPanel({
   state,
   editor,
@@ -14,6 +15,7 @@ export function PropertiesPanel({
   const memberships = node
     ? state.zones.filter((z) => state.nodeZones[node.id]?.includes(z.id))
     : [];
+  const styles = state.activeView === 'functional' ? messages.flowStyles : messages.styles;
   return (
     <section className="properties" aria-label={messages.properties}>
       <h3>{messages.properties}</h3>
@@ -36,7 +38,7 @@ export function PropertiesPanel({
                 value={link[field]}
                 onChange={(e) => editor.updateLink(link.id, { [field]: e.target.value })}
               >
-                {Object.entries(field === 'direction' ? messages.directions : messages.styles).map(
+                {Object.entries(field === 'direction' ? messages.directions : styles).map(
                   ([key, text]) => (
                     <option key={key} value={key}>
                       {text}
@@ -46,6 +48,11 @@ export function PropertiesPanel({
               </select>
             </label>
           ))}
+          {state.completeness.linksWithoutDirection.includes(link.id) && (
+            <p>
+              <Missing text={messages.missingDirection} />
+            </p>
+          )}
         </>
       ) : zone ? (
         <>
@@ -82,6 +89,29 @@ export function PropertiesPanel({
             fields={state.fields}
             onUpdate={(key, patch) => editor.updateNode(key, patch)}
           />
+          {node.type === 'application' && (
+            <label>
+              {messages.hosting.hostedOn}
+              <select
+                value={state.hostedBy[node.id] ?? ''}
+                onChange={(e) => editor.setHosting(node.id, e.target.value || null)}
+              >
+                <option value="">{messages.hosting.noServer}</option>
+                {state.servers.map((server) => (
+                  <option key={server.id} value={server.id}>
+                    {server.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+          {node.type === 'server' && (
+            <HostedApplications
+              names={(state.hosts[node.id] ?? []).map(
+                (id) => state.applications.find((app) => app.id === id)?.label ?? id,
+              )}
+            />
+          )}
           {memberships.length > 0 && (
             <>
               <h4>{messages.zones}</h4>
@@ -95,6 +125,22 @@ export function PropertiesPanel({
         <p>{messages.empty}</p>
       )}
     </section>
+  );
+}
+function HostedApplications({ names }: { names: readonly string[] }) {
+  return (
+    <>
+      <h4 id="hosted-applications">{messages.hosting.hosts}</h4>
+      {names.length ? (
+        <ul className="hosted" aria-labelledby="hosted-applications">
+          {names.map((name, index) => (
+            <li key={index}>{name}</li>
+          ))}
+        </ul>
+      ) : (
+        <p>{messages.hosting.noApplication}</p>
+      )}
+    </>
   );
 }
 export function NodeFields({

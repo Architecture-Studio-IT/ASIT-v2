@@ -45,7 +45,19 @@ export interface EditorSnapshot extends Pick<Diagram, 'nodes' | 'links' | 'zones
   readonly selectedNode?: DiagramNode | undefined;
   readonly fields: readonly ('ip' | 'technology' | 'model')[];
   readonly nodeZones: Readonly<Record<string, readonly string[]>>;
-  readonly completeness: { readonly linksWithoutProtocol: readonly string[] };
+  readonly completeness: {
+    readonly linksWithoutProtocol: readonly string[];
+    /** Flux fonctionnels sans sens (obligatoire en vue fonctionnelle) ; toujours vide en vue réseau. */
+    readonly linksWithoutDirection: readonly string[];
+  };
+  /** Lien « héberge » : serveur hôte de chaque application hébergée. */
+  readonly hostedBy: Readonly<Record<string, string>>;
+  /** Lien « héberge » : applications hébergées par chaque serveur. */
+  readonly hosts: Readonly<Record<string, readonly string[]>>;
+  /** Serveurs du schéma réseau pouvant héberger une application. */
+  readonly servers: readonly DiagramNode[];
+  /** Applications du schéma fonctionnel pouvant être hébergées. */
+  readonly applications: readonly DiagramNode[];
   readonly canUndo: boolean;
   readonly canRedo: boolean;
   readonly dirty: boolean;
@@ -108,12 +120,16 @@ function snapshot(
   activeView: DiagramView,
   selection: readonly string[],
 ): EditorSnapshot {
-  const { nodes, links, zones } = history.project[activeView];
+  const { project } = history;
+  const { nodes, links, zones } = project[activeView];
   const selectedNode =
     selection.length === 1 ? nodes.find((n) => n.id === selection[0]) : undefined;
+  const hosts: Record<string, string[]> = {};
+  for (const { applicationId, serverId } of project.hosting)
+    (hosts[serverId] ??= []).push(applicationId);
   return {
-    meta: history.project.meta,
-    saveStatus: saveStatusOf(history.project, save),
+    meta: project.meta,
+    saveStatus: saveStatusOf(project, save),
     exportStatus: exportState.exportStatus,
     exportError: exportState.exportError,
     exportedFileName: exportState.exportedFileName,
@@ -126,12 +142,22 @@ function snapshot(
     nodeZones: Object.fromEntries(nodes.map((node) => [node.id, zonesContaining(node, zones)])),
     completeness: {
       linksWithoutProtocol: links.filter((link) => !link.protocol?.trim()).map((link) => link.id),
+      linksWithoutDirection:
+        activeView === 'functional'
+          ? links.filter((link) => link.direction === 'none').map((link) => link.id)
+          : [],
     },
+    hostedBy: Object.fromEntries(
+      project.hosting.map(({ applicationId, serverId }) => [applicationId, serverId]),
+    ),
+    hosts,
+    servers: project.network.nodes.filter((node) => node.type === 'server'),
+    applications: project.functional.nodes.filter((node) => node.type === 'application'),
     selection,
     palette: nodeTypesOf(activeView),
     canUndo: history.canUndo,
     canRedo: history.canRedo,
-    dirty: history.project !== save.saved,
+    dirty: project !== save.saved,
   };
 }
 
@@ -321,6 +347,25 @@ export class EditorViewModel extends ViewModel<EditorSnapshot> {
     )
       return;
     this.#commit({ zones: withZoneParents(zones.with(index, { ...zone, rect: { ...rect } })) });
+  }
+
+  /** Héberge l'application sur le serveur, ou la détache de son hôte avec `null` (annulable). */
+  setHosting(applicationId: string, serverId: string | null): Result<void, 'HOSTING_INVALID'> {
+    this.#history.endMove();
+    const { hostedBy, applications, servers } = this.getSnapshot();
+    if (
+      !applications.some(({ id }) => id === applicationId) ||
+      (serverId !== null && !servers.some(({ id }) => id === serverId))
+    )
+      return err('HOSTING_INVALID');
+    if ((hostedBy[applicationId] ?? null) === serverId) return ok(undefined);
+    const project = this.getProject();
+    const hosting = project.hosting.filter((link) => link.applicationId !== applicationId);
+    if (serverId !== null) hosting.push({ applicationId, serverId });
+    this.#history.commit({ ...project, hosting });
+    const { activeView, selection } = this.getSnapshot();
+    this.#changed(activeView, selection);
+    return ok(undefined);
   }
 
   select(ids: readonly string[]): void {
