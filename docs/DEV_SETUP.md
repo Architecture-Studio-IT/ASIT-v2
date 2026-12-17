@@ -88,7 +88,7 @@ pnpm build; pnpm test:e2e
 Les contrôles Python se lancent avec `python3 scripts/ci/test_check_ticket_hygiene.py` et
 `python3 scripts/ci/check_decision_ids.py docs/decisions/JOURNAL.md` ; le backlog avec
 `python3 scripts/backlog/test_validate_backlog.py` et
-`python3 scripts/backlog/validate_backlog.py docs/backlog/BACKLOG_BETA.yaml [--summary]`.
+`python3 scripts/backlog/validate_backlog.py docs/backlog/BACKLOG_MVP.yaml [--summary]`.
 
 ## Dépannage
 

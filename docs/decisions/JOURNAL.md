@@ -123,7 +123,7 @@ Ce fichier est la mémoire des décisions du projet. Il est lu par tous les agen
 
 ## DEC-0012 — React 19 + Vite (SPA) + React Router, Tailwind CSS 4 + shadcn/ui, jetons de design
 - Date : 2026-12-16
-- Statut : Active
+- Statut : Remplacée par DEC-0049
 - Ticket : #4
 - Contexte : application derrière authentification (ni SEO ni SSR utiles), équipe qui connaît React, exigence E2.
 - Décision : SPA React 19 avec Vite et React Router (mode SPA) ; kit Tailwind CSS 4 + shadcn/ui (Radix) pour l'accessibilité clavier/ARIA ; couleurs, typographie et espacements de `DESIGN.md` dans le paquet `design-tokens`, source unique de la charte. Détail : §2.3.
@@ -141,7 +141,7 @@ Ce fichier est la mémoire des décisions du projet. Il est lu par tous les agen
 
 ## DEC-0014 — Collaboration temps réel : Yjs + Hocuspocus derrière un port
 - Date : 2026-12-16
-- Statut : Active
+- Statut : Remplacée par DEC-0041
 - Ticket : #4
 - Contexte : fonctionnalité F11 (édition simultanée, présence) ; spike validé le 2026-12-16 (deux clients, persistance).
 - Décision : Yjs (CRDT) côté client et Hocuspocus (MIT, auto-hébergé) monté dans le processus Fastify (`/collab`). Le document Yjs n'est jamais exposé au domaine : le port `DiagramDocument` manipule des objets du domaine ; `RestDiagramDocument` implémente le même port en mode dégradé (niveau (a) de Q2). Détail : §2.5, §3.4.
@@ -168,7 +168,7 @@ Ce fichier est la mémoire des décisions du projet. Il est lu par tous les agen
 
 ## DEC-0017 — Recherche catalogue avec PostgreSQL pg_trgm et plein texte
 - Date : 2026-12-16
-- Statut : Active
+- Statut : Remplacée par DEC-0045
 - Ticket : #4
 - Contexte : le catalogue de la bêta est un jeu limité, saisi ou importé, daté et sourcé (F14, Q6), soit des milliers de lignes au plus.
 - Décision : recherche par `pg_trgm` et plein texte `french` dans PostgreSQL, derrière le port `CatalogSearch`. Détail : §2.8.
@@ -177,7 +177,7 @@ Ce fichier est la mémoire des décisions du projet. Il est lu par tous les agen
 
 ## DEC-0018 — Authentification : Better Auth, sessions en base
 - Date : 2026-12-16
-- Statut : Active
+- Statut : Remplacée par DEC-0040
 - Ticket : #4
 - Contexte : besoin d'un testeur identifiable (F19-F21) avec vérification d'email, réinitialisation et sessions révocables ; le plan 2026 prévoyait JWT 15 min / 7 j + bcrypt.
 - Décision : Better Auth (auto-hébergé, dans le processus Fastify, adaptateur Drizzle) avec sessions en base : cookie httpOnly sur le web, jeton bearer chiffré par `safeStorage` sur le desktop ; hachage scrypt ; liens de confirmation signés à 7 jours. Encapsulé dans le module `identity`, aucun autre module ne l'importe. Détail : §2.11, §3.7.
@@ -204,7 +204,7 @@ Ce fichier est la mémoire des décisions du projet. Il est lu par tous les agen
 
 ## DEC-0021 — Hébergement OVHcloud (France) et distribution desktop
 - Date : 2026-12-16
-- Statut : Active
+- Statut : Remplacée par DEC-0042
 - Ticket : #4
 - Contexte : contradiction C09 / question Q3 sur le fournisseur d'hébergement ; contrainte RGPD d'un hébergement en France ; équipe qui connaît Docker Compose.
 - Décision : un VPS OVHcloud en France exécute Docker Compose (Caddy pour TLS 1.3 et HSTS, une image applicative unique, PostgreSQL 19) ; sauvegarde quotidienne chiffrée vers OVHcloud Object Storage (rétention 8 semaines) ; domaine à acheter par l'équipe. Le desktop est distribué par GitHub Releases + electron-updater. Détail : §2.12, §8.
@@ -213,7 +213,7 @@ Ce fichier est la mémoire des décisions du projet. Il est lu par tous les agen
 
 ## DEC-0022 — Observabilité et télémétrie internes, retours bêta
 - Date : 2026-12-16
-- Statut : Active
+- Statut : Remplacée par DEC-0043
 - Ticket : #4
 - Contexte : exigences officielles de la bêta : testeur identifiable, mesures d'usage nominatives (F20), retours intégrés (F19), export figé (F21), RGPD.
 - Décision : logs pino JSON, sonde `GET /api/v1/health`, événements d'usage et erreurs client dans la table interne `usage_events` (schéma Zod fermé, envoi par lots, uniquement après acceptation de la charte), retours dans `feedback` (id `FB-<n>`), export figé par `pnpm --filter @asit/api beta:export` avec somme SHA-256. Aucun traceur ni SaaS d'erreurs tiers ; aucun contenu de schéma dans la télémétrie. Détail : §3.8, §3.9.
@@ -231,7 +231,7 @@ Ce fichier est la mémoire des décisions du projet. Il est lu par tous les agen
 
 ## DEC-0024 — Objectifs de charge, mobile et hors-ligne
 - Date : 2026-12-16
-- Statut : Active
+- Statut : Remplacée par DEC-0043
 - Ticket : #4
 - Contexte : question Q11 (volumes inconnus), Q10 (hors-ligne) et périmètre mobile ; besoin d'objectifs vérifiables.
 - Décision : objectifs chiffrés pour la bêta (≥ 60 comptes, 20 utilisateurs simultanés dont 5 éditeurs sur un même schéma, 300 nœuds / 500 liens fluides, calculs du domaine sur 1 000 nœuds en moins de 50 ms, import de 1 000 lignes en moins de 3 s, recherche catalogue sous 50 ms au p95 sur 5 000 références, RPO 24 h / RTO 4 h). Mobile limité à la page de validation externe (F08). Pas de mode hors-ligne en bêta, l'architecture (ports `DiagramDocument`, `KeyValueStore`) le permet ensuite. Détail : §3.10, §9.
@@ -312,7 +312,7 @@ Ce fichier est la mémoire des décisions du projet. Il est lu par tous les agen
 
 ## DEC-0033 — Jalons de la bêta : M1 à M5
 - Date : 2026-12-16
-- Statut : Active
+- Statut : Remplacée par DEC-0046
 - Ticket : #6
 - Contexte : le brief A5 demande des milestones GitHub datés, cohérents avec le calendrier de la Track (A1 §2.2 et §8) : version testable visée au 15/02/2027 (Q5), confirmation écrite du 15 au 26/02, début du bêta-test le 01/03, maquettes v2 (28/02) et v3 (30/04), clôture de la collecte au plus tard le 11/05 ; DEC-0014 exige que F11 soit démontrable fin janvier.
 - Décision : cinq jalons, chacun avec une date d'échéance : **M1 Fondations** (2027-01-10, socle, design system, comptes, projets), **M2 Cœur fonctionnel** (2027-02-01, import, éditeur, complétude, collaboration, versions, différences, catalogue, premiers exports, environnement bêta déployé), **M3 Bêta interne** (2027-02-15, parcours S1 complet prouvé par l'e2e US-081, base de la confirmation écrite), **M4 Bêta-test** (2027-03-01, ouverture : sécurité, charge, restauration, guide testeur, desktop publié), **M5 Bêta en cours** (2027-05-11, reports des maquettes v2/v3, souhaitables P2, export figé de clôture). Détail : `docs/backlog/BACKLOG_BETA.md` §2.
@@ -321,7 +321,7 @@ Ce fichier est la mémoire des décisions du projet. Il est lu par tous les agen
 
 ## DEC-0034 — Périmètre de la bêta : couverture des F-ids et reports
 - Date : 2026-12-16
-- Statut : Active
+- Statut : Remplacée par DEC-0047
 - Ticket : #6
 - Contexte : A1 §3 classe F01-F30 en « Indispensable », « Souhaitable » et « Après bêta » ; le brief A5 exige que chaque indispensable soit couvert, que chaque souhaitable soit couvert ou explicitement reporté, et que le transverse d'une bêta réelle soit planifié.
 - Décision : (1) les 19 F-ids indispensables (F01-F07, F09-F11, F13, F15-F17, F19-F22, F25) sont couverts par au moins une story P0 ; (2) les 6 souhaitables sont **couverts** : F08 lien sans compte (US-054, US-055, P1, M4), F12 commentaires (US-046, US-047, P2, M5), F14 jeu de références daté et sourcé (US-064 à US-066, **P0** car la liste des composants F13 en dépend), F18 export JSON/CSV (US-077, P2), F23 rôles (US-021, P1), F24 notifications (relance email US-053 P1, liste dans la coquille US-056 P2) ; (3) **reportés après la bêta** : F26 scan réseau, F27 catalogue client, F28 recherche globale Ctrl K, F29 audit/SSO/API publique, F30 scraping et Elasticsearch ; (4) **reports partiels** : « Envoyer au chef de projet » (F15 ; l'utilisateur transmet l'XLSX lui-même, un envoi serveur imposerait le stockage de fichiers), centre de notifications complet (F24), 2FA (DEC-0018), macOS (DEC-0011), hors-ligne (DEC-0024), connecteurs ServiceNow/iTop/GLPI (Q7), import d'un schéma JSON, restauration d'une version antérieure (une cible se crée depuis n'importe quelle version) ; (5) export PDF en P2 (M5) et PPTX en P1 (M4), conformément à l'ordre de DEC-0023 ; (6) transverse planifié : 21 épics, dont design system (EP02), RGPD et pages légales (EP16), retours et télémétrie consentie (EP14), testeurs (EP15), desktop avec mise à jour automatique retenue (EP17, electron-updater de DEC-0021), déploiement, sauvegardes et supervision (EP18), sécurité, charge et accessibilité (EP19), documentation testeurs (EP20), itérations de maquette (EP21).
@@ -330,7 +330,7 @@ Ce fichier est la mémoire des décisions du projet. Il est lu par tous les agen
 
 ## DEC-0035 — Format du backlog et contrôle `validate_backlog.py`
 - Date : 2026-12-16
-- Statut : Active
+- Statut : Remplacée par DEC-0048
 - Ticket : #6
 - Contexte : A6 (en parallèle, par lots) détaille les stories et A7 les crée sur GitHub de façon idempotente ; il faut un format unique, stable et vérifiable mécaniquement.
 - Décision : `docs/backlog/BACKLOG_BETA.yaml` est la source de vérité (sections `milestones`, `features`, `epics`, `retired`, `stories`) ; clés stables `US-NNN`, `EPNN`, `MN`, `FNN`, jamais renumérotées ni réutilisées (une clé abandonnée va dans `retired`) ; tailles XS/S/M seulement ; champs facultatifs `areas` (labels `area:*` de DEC-0008) et `issue` (ticket déjà existant, ex. US-111 → #12) ; `detail` vaut `todo`, un texte, un objet ou un chemin `docs/backlog/...md` existant (forme recommandée pour A6 : `docs/backlog/details/US-NNN.md`, une ligne modifiée par story dans le YAML). `scripts/backlog/validate_backlog.py` (stdlib + PyYAML 6.0.3, épinglé dans `requirements-dev.txt`) vérifie : format et unicité des clés, clés YAML dupliquées, références (épic, jalon, F-id, dépendances, fichier de détail), absence de cycle, jalons datés et croissants, une dépendance jamais planifiée plus tard ni de priorité plus basse, features d'une story incluses dans celles de son épic et features d'un épic couvertes, couverture des F-ids indispensables, souhaitables couverts ou reportés, F-ids « après bêta » reportés par une DEC ; `--summary` produit la répartition, les chemins critiques par jalon (points XS=1, S=2, M=3) et la couverture. Tests : `scripts/backlog/test_validate_backlog.py` (unittest, 41 cas dont la validation du vrai fichier). CI : workflow `.github/workflows/backlog.yml` (job `backlog`, ubuntu-latest, sans filtre de chemins) ; Dependabot surveille l'écosystème pip.
@@ -348,7 +348,7 @@ Ce fichier est la mémoire des décisions du projet. Il est lu par tous les agen
 
 ## DEC-0037 — Signature de l'installeur Windows : story US-107
 - Date : 2026-12-16
-- Statut : Active
+- Statut : Remplacée par DEC-0042
 - Ticket : #6
 - Contexte : DEC-0011, DEC-0021 et DEC-0032 renvoient la signature de code Windows au « ticket #9 » ; or `#9` du dépôt est une PR de test fermée (« test: duplicate decision id (do not merge) ») : aucun ticket de signature n'existe.
 - Décision : la signature de l'installeur Windows est planifiée par la story **US-107** (EP17, P1, M4), après la publication sur GitHub Releases (US-106) ; les renvois au « ticket #9 » des décisions précédentes se lisent comme des renvois à US-107 (et à l'issue que A7 créera pour elle).
@@ -363,3 +363,102 @@ Ce fichier est la mémoire des décisions du projet. Il est lu par tous les agen
 - Décision : (1) deux vues sur un seul modèle : **réseau** (infrastructure logique : sites, VLAN/sous-réseaux, DMZ, cloud ; le physique n'est pas dessiné en bêta) et **fonctionnel** (applications, middleware, bases, services cloud, flux) ; existant et cible sont des versions, pas des types ; (2) la vue réseau s'inspire de l'ANSSI « infrastructure logique » et du vocabulaire ArchiMate Technology, la vue fonctionnelle du niveau « conteneurs » de C4 et de l'ANSSI « applicative » ; ASIT ne revendique pas de conformité formelle, il l'indique dans la légende ; (3) tout schéma affiche titre, version, date, auteur et légende, et n'utilise jamais la couleur seule ; (4) un lien « héberge » relie un nœud réseau à une application (pivot des vues) ; (5) le MVP du designer est défini en §5 du document, le reste y est classé « important » ou « plus tard ».
 - Alternatives écartées : ArchiMate complet (trop de types pour la bêta) ; UML complet ; TOGAF (méthode, pas notation) ; vue physique (câblage) ; un schéma unique mêlant réseau et applicatif (déconseillé par les guides réseau).
 - Conséquences : les stories de l'éditeur reprennent les types de nœuds et attributs du §3 ; la légende et les métadonnées de l'export PNG/SVG sont des exigences de l'export ; la classification « indispensable démo » du §4 est une recommandation non sourcée sur les outils concurrents (expérience générale), à confirmer par les testeurs.
+
+## DEC-0039 — Recadrage : projet étudiant, sans budget, local, faire simple
+- Date : 2026-12-17
+- Statut : Active
+- Ticket : #19
+- Contexte : consigne de l'utilisateur du 2026-12-17, qui prime sur les décisions antérieures. ASIT est un projet étudiant EPITECH sans aucun budget, développé par des agents IA. Une démo doit être montrable le 2026-12-18 à 12:00. Les décisions de la phase « bêta-test » (hébergement OVHcloud, comptes, temps réel, télémétrie, catalogue…) supposaient des moyens et un calendrier qui n'existent pas.
+- Décision : le périmètre est **un designer de schémas d'architecture (vues réseau et fonctionnelle, `docs/produit/NORMES_ET_DESIGNER.md`) qui tourne en local** (`localhost`, éventuellement plus tard sur une VM fournie par l'école). Interdits aux agents, sauf décision humaine explicite : service payant ou externe (hébergeur, domaine, certificat, email, SaaS), déploiement réel, comptes et authentification, infrastructure non demandée. Mot d'ordre : faire simple ; en cas de doute entre deux solutions, la plus courte à démontrer. Les décisions techniques antérieures qui ne contredisent pas ce cadre restent actives.
+- Alternatives écartées : maintenir le périmètre bêta en réduisant seulement le calendrier ; exiger une validation humaine de chaque simplification (contraire à l'autonomie des agents et à l'échéance du 18/12).
+- Conséquences : DEC-0040 à DEC-0049 listent ce qui est remplacé ou reporté ; `CLAUDE.md` porte l'encadré « Périmètre » ; le backlog bêta est archivé (`docs/backlog/archive-beta/`) et remplacé par `docs/backlog/BACKLOG_MVP.yaml`.
+
+## DEC-0040 — Utilisateur local unique, pas d'authentification
+- Date : 2026-12-17
+- Statut : Active
+- Ticket : #19
+- Contexte : Better Auth (DEC-0018) servait à identifier des testeurs sur un serveur partagé ; en local, personne d'autre n'utilise l'instance.
+- Décision : aucun compte, aucune connexion, aucune session, aucun envoi d'email. L'application est mono-utilisateur ; l'auteur affiché dans le cartouche d'un schéma est un champ texte libre du projet. Better Auth et le module `identity` ne sont pas installés. Si des comptes deviennent nécessaires (VM de l'école partagée), une nouvelle DEC les introduira.
+- Alternatives écartées : garder Better Auth avec un compte « local » pré-créé (dépendance et écrans inutiles pour la démo) ; session factice côté client (complexité sans valeur).
+- Conséquences : `docs/architecture/STACK_ET_ARCHITECTURE.md` §2.11 et §3.7 (partie sessions) sont sans objet pour le MVP ; les rôles et invitations (F02, F23) sont hors MVP.
+
+## DEC-0041 — Pas de temps réel : Yjs et Hocuspocus abandonnés pour le MVP
+- Date : 2026-12-17
+- Statut : Active
+- Ticket : #19
+- Contexte : la collaboration simultanée (DEC-0014) était le principal risque de délai de la bêta ; un utilisateur local unique n'en a pas besoin.
+- Décision : un schéma est édité par une seule personne à la fois, sans présence ni curseurs. Yjs et Hocuspocus ne sont pas installés pour le MVP. L'annuler/refaire s'appuie sur un historique local de commandes dans le view-model de l'éditeur. Le port `DiagramDocument` n'est pas créé ; le paquet `diagram-sync` reste un squelette.
+- Alternatives écartées : garder Yjs seul comme moteur d'annulation (dépendance lourde pour un bénéfice nul en mono-utilisateur).
+- Conséquences : la collaboration, si elle revient, fera l'objet d'une nouvelle DEC ; le modèle de schéma reste sérialisable en JSON versionné, ce qui laisse la porte ouverte.
+
+## DEC-0042 — Exécution locale : ni hébergement, ni déploiement, ni signature, ni mises à jour
+- Date : 2026-12-17
+- Statut : Active
+- Ticket : #19
+- Contexte : DEC-0021 prévoyait un VPS OVHcloud, un domaine, des sauvegardes sur Object Storage et une distribution desktop avec mises à jour ; DEC-0037 planifiait la signature de l'installeur Windows (un achat). Rien de cela n'est finançable.
+- Décision : l'application tourne en local : `pnpm dev` (navigateur, `http://127.0.0.1:5173`) et, en option, `pnpm dev:desktop`. Aucun VPS, domaine, certificat, Docker de production, sauvegarde distante, GitHub Releases ni `electron-updater` ; l'installeur Windows reste non signé et n'est pas distribué (le workflow `cd.yml` ne publie que des artefacts de workflow, il ne déploie rien). Le ticket #12 (Docker, Compose, Caddy) est fermé « not planned ». Une VM fournie par l'école pourra héberger l'application plus tard, sur décision humaine.
+- Alternatives écartées : héberger gratuitement chez un tiers (limites, comptes, données hors de contrôle) ; supprimer `cd.yml` (sans coût, il documente le chemin de build).
+- Conséquences : les sections §2.12 et §8 de `STACK_ET_ARCHITECTURE.md` (hébergement, Caddy, sauvegardes) sont sans objet ; la signature de code n'est plus planifiée.
+
+## DEC-0043 — Hors MVP : télémétrie, retours bêta, gestion des testeurs, RGPD outillé, objectifs de charge
+- Date : 2026-12-17
+- Statut : Active
+- Ticket : #19
+- Contexte : DEC-0022 (usage_events, feedback, export figé) et DEC-0024 (60 comptes, 20 utilisateurs simultanés, 300 nœuds, RPO/RTO) répondaient aux exigences d'une bêta avec des testeurs externes.
+- Décision : aucun recueil de mesures d'usage, aucun formulaire de retours, aucune gestion des testeurs, aucun outillage RGPD (registre, droits en self-service, pages légales) ni objectif de charge ou de reprise n'est développé. L'application ne collecte aucune donnée personnelle (stockage local au navigateur, rien n'est envoyé) ; les logs restent ceux du serveur de développement. Seul subsiste l'objectif de fluidité du canevas sur un schéma d'une vingtaine de nœuds (démo).
+- Alternatives écartées : garder une télémétrie minimale locale (aucun lecteur) ; conserver les objectifs de charge comme garde-fous (aucun moyen de les mesurer en un jour).
+- Conséquences : les modules `telemetry`, `feedback`, `privacy` et `admin` du §3.5 de `STACK_ET_ARCHITECTURE.md` ne sont pas créés ; mobile exclu ; le mode hors-ligne n'est pas un objectif distinct (le stockage local fonctionne sans réseau par construction).
+
+## DEC-0044 — Persistance du MVP : stockage du navigateur derrière un port, serveur non requis
+- Date : 2026-12-17
+- Statut : Active
+- Ticket : #19
+- Contexte : la démo exige « sauvegarder puis rouvrir un schéma ». Le squelette contient une API Fastify + PGlite (DEC-0015, DEC-0016) mais aucune route métier ; écrire l'API de schémas, ses contrats Zod, ses migrations et le client HTTP doublerait le travail pour un utilisateur unique.
+- Décision : les projets sont enregistrés par le port `ProjectRepository` (paquet `application`), adaptateur `KeyValueProjectRepository` dans `client-infra`, bâti sur le port `KeyValueStore` que `platform-web` (localStorage) et `platform-desktop` fournissent déjà, au format JSON versionné validé par le domaine. `pnpm dev` ne lance que le serveur Vite : l'API n'est pas démarrée. Fastify, PGlite et Drizzle restent dans le dépôt, inchangés et testés, pour la suite (persistance serveur, VM de l'école) ; DEC-0015 et DEC-0016 restent actives.
+- Alternatives écartées : persistance par l'API + PGlite dès le MVP (deux processus à lancer, CRUD à écrire) ; IndexedDB (API asynchrone plus lourde sans besoin pour quelques schémas de petite taille) ; fichiers JSON ouverts/enregistrés par l'utilisateur (dialogues différents web et desktop).
+- Conséquences : les données vivent dans le navigateur (≈ 5 Mo, par origine et par navigateur) : un export/import JSON est prévu en suite ; changer d'adaptateur ne touche ni le domaine ni les view-models.
+
+## DEC-0045 — Catalogue, prix et liste des composants hors MVP
+- Date : 2026-12-17
+- Statut : Active
+- Ticket : #19
+- Contexte : DEC-0017 (recherche catalogue pg_trgm) et F13/F14 supposaient un jeu de références sourcé et daté. `docs/produit/NORMES_ET_DESIGNER.md` §5 ne place ni catalogue ni prix dans le MVP du designer.
+- Décision : aucun catalogue de matériel, aucun prix, aucune liste des composants ni budget dans le MVP. Les types de nœuds sont ceux du vocabulaire de la DEC-0038 ; un nœud peut porter un champ texte « modèle » libre. Le catalogue (et PostgreSQL `pg_trgm`) reviendra par une nouvelle DEC après la démo.
+- Alternatives écartées : mini-catalogue figé de quelques références (travail de saisie et sources à citer, aucun bénéfice démontrable demain).
+- Conséquences : le scrapper `ASIT-web-scrapper` reste hors périmètre ; `area:catalog` n'est plus utilisé.
+
+## DEC-0046 — Jalons : « Démo 18/12 » puis « Suite »
+- Date : 2026-12-17
+- Statut : Active
+- Ticket : #19
+- Contexte : les jalons M1 à M5 de DEC-0033 étaient datés de janvier à mai 2027 pour une bêta ; le besoin est une démo le 2026-12-18 à 12:00.
+- Décision : deux jalons : **Démo 18/12** (clé `M1`, échéance 2026-12-18) pour les stories P0 (indispensables à la démo) et P1 (si le temps le permet), **Suite** (clé `M2`, échéance 2027-01-31, date indicative non engageante) pour les P2. Les milestones GitHub portent les mêmes titres.
+- Alternatives écartées : conserver M1-M5 décalés ; un jalon par priorité (P1 n'est pas un livrable à part).
+- Conséquences : `validate_backlog.py` impose toujours qu'une dépendance ne soit ni d'un jalon plus tardif ni d'une priorité plus basse.
+
+## DEC-0047 — Périmètre du MVP : le designer de schémas, deux vues, une démo
+- Date : 2026-12-17
+- Statut : Active
+- Ticket : #19
+- Contexte : DEC-0034 couvrait 19 fonctionnalités indispensables de la bêta (F01-F25). Le recadrage (DEC-0039) et `docs/produit/NORMES_ET_DESIGNER.md` §5 définissent le plus petit ensemble défendable devant un comité.
+- Décision : le MVP couvre uniquement : deux vues sur un modèle (réseau, fonctionnelle), les 8 types de nœuds réseau et les 5 types fonctionnels, les zones (site, sous-réseau/VLAN, DMZ, cloud ; domaine fonctionnel), les liens à protocole et sens, palette, propriétés, zoom + mini-carte + grille, annuler/refaire, lien « héberge » entre un serveur et une application, enregistrement et réouverture locaux, projet d'exemple fictif chargeable en un clic, export PNG/SVG avec cartouche (titre, version, date, auteur) et légende. Modélisation : le « groupe fonctionnel » de la vue fonctionnelle (NORMES §3.2) est une zone de type `domain` (un conteneur), les nœuds fonctionnels sont donc au nombre de 5 ; les zones sont dessinées comme des rectangles de fond et les nœuds ont des coordonnées absolues (rattachement à une zone par la géométrie, pas de nœuds parents React Flow). Les fonctionnalités F01 à F30 de la bêta ne sont plus suivies : les reprises éventuelles passent par de nouvelles stories. La disposition automatique elkjs est une story P1 (si le temps le permet). En suite (P2 ou non planifié) : exécution dans Electron, import CSV/XLSX, exports XLSX/PPTX/PDF/JSON, différences existant/cible, alignement et raccourcis étendus.
+- Alternatives écartées : garder la validation par équipes et les versions (sans utilisateurs multiples, aucun sens pour la démo) ; ajouter l'import CSV à la démo (aucun fichier source fourni, valeur non démontrable).
+- Conséquences : un seul modèle de projet : `Project { meta, network, functional, hosting[] }` (détaillé en MVP-001) ; DEC-0023 reste valable pour l'ordre des formats d'export de la suite.
+
+## DEC-0048 — Format du backlog MVP et validateur
+- Date : 2026-12-17
+- Statut : Active
+- Ticket : #19
+- Contexte : DEC-0035 imposait un YAML avec fonctionnalités F-ids, 21 épics et stories `US-NNN` en nombre illimité ; il n'y a plus de F-ids suivis et le volume est de 10 à 15 stories.
+- Décision : `docs/backlog/BACKLOG_MVP.yaml` (sections `milestones`, `epics`, `stories`, plus `retired` facultatif) est la source de vérité ; clés `MVP-NNN`, `EPNN`, `MN`, jamais réutilisées ; chaque story a un fichier `docs/backlog/stories/MVP-NNN.md` (champ `detail` = ce chemin) et chaque fichier de ce dossier a sa story. Tailles XS/S/M, priorités P0/P1/P2, label GitHub `prio:P0|P1|P2` (créés par le ticket #19) en plus de `type:story` et des `area:*`. `scripts/backlog/validate_backlog.py` valide unicité, format, références, absence de cycle, cohérence jalon/priorité des dépendances, un fichier par story ; le job CI `backlog` (DEC-0036, toujours requis) l'exécute sur le MVP. La correspondance story → issue est dans `docs/backlog/ISSUES_MAP.json`.
+- Alternatives écartées : supprimer le validateur (il protège toujours les dépendances et le parallélisme) ; un backlog uniquement dans les issues GitHub (pas relisible en une fois par un agent).
+- Conséquences : l'ancien format reste lisible dans `docs/backlog/archive-beta/` mais n'est plus validé.
+
+## DEC-0049 — Interface du MVP : React + Vite, sans shadcn/ui ni React Router, CSS simple
+- Date : 2026-12-17
+- Statut : Active
+- Ticket : #19
+- Contexte : DEC-0012 prévoyait Tailwind CSS 4, shadcn/ui et React Router ; installer et configurer ces trois briques, puis les habiller de la charte, n'apporte rien à un éditeur de schéma à deux écrans livré en un jour.
+- Décision : le MVP garde React 19 + Vite et la règle d'or (view-models headless dans `presenters`, textes français dans `ui-react`, jetons dans `design-tokens`), et abandonne pour l'instant shadcn/ui, Tailwind et React Router : feuilles CSS simples dans `ui-react` alimentées par des variables CSS issues de `design-tokens` ; la navigation entre l'écran des projets et l'éditeur est un état du view-model de l'application (`AppViewModel`), pas des URL. React Flow (`@xyflow/react`) et elkjs restent le choix du canevas (DEC-0013). Ajouter une dépendance reste soumis à `catalog:` (DEC-0027).
+- Alternatives écartées : garder shadcn/ui seul pour les boutons et champs (CLI et copie de composants, peu de gain) ; Tailwind seul (configuration Vite et jetons à ré-exprimer).
+- Conséquences : accessibilité clavier et contraste à tenir à la main (contrôle axe de l'e2e) ; Tailwind/shadcn/Router pourront être adoptés plus tard par une nouvelle DEC sans toucher aux view-models.

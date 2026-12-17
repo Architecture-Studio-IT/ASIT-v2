@@ -1,0 +1,209 @@
+# Backlog MVP d'ASIT-v2 : démo du 2026-12-18 à 12:00 (ticket #19, S1, recadrage DEC-0039).
+#
+# Source de vérité du découpage : jalons, épics, stories. Fichier détaillé par story : docs/backlog/stories/MVP-NNN.md.
+# Décisions : DEC-0039 (recadrage), DEC-0044 (persistance locale), DEC-0046 (jalons), DEC-0047 (périmètre),
+# DEC-0048 (format et contrôle), DEC-0049 (interface). Vocabulaire graphique : docs/produit/NORMES_ET_DESIGNER.md.
+# L'ancien backlog bêta est archivé dans docs/backlog/archive-beta/.
+#
+# Contrôle : python3 scripts/backlog/validate_backlog.py docs/backlog/BACKLOG_MVP.yaml --summary
+#
+# Règles (vérifiées par le script) :
+# - clés stables : MVP-NNN, EPNN, MN ; une clé n'est jamais réutilisée (clés abandonnées → `retired`) ;
+# - size XS | S | M seulement ; priority P0 (indispensable à la démo) | P1 (si le temps le permet) | P2 (suite) ;
+# - depends_on : clés existantes, sans cycle ; une dépendance n'est jamais d'un jalon plus tardif ni d'une
+#   priorité plus basse que la story qui en dépend ;
+# - detail : docs/backlog/stories/<clé>.md, un fichier par story et une story par fichier ;
+# - champs facultatifs : `areas` (labels area:* de DEC-0008), `issue` (numéro GitHub).
+
+milestones:
+  - key: M1
+    title: "Démo 18/12"
+    due: 2026-12-18
+    description: "Démo locale à 12:00 : ouvrir l'app, charger le projet d'exemple, éditer les vues réseau et fonctionnelle, enregistrer, rouvrir, exporter en PNG/SVG. P0 indispensables, P1 si le temps le permet."
+  - key: M2
+    title: "Suite"
+    due: 2027-01-31
+    description: "Après la démo (date indicative, non engageante) : desktop, puis le reste classé « important » ou « plus tard » dans docs/produit/NORMES_ET_DESIGNER.md §4."
+
+epics:
+  - key: EP01
+    title: "Socle : modèle, coquille et stockage local"
+    goal: "Un modèle de projet pur et versionné, une application qui se lance en local sans serveur, et l'enregistrement des projets dans le navigateur."
+    milestone: M1
+  - key: EP02
+    title: "Éditeur de schémas réseau et fonctionnel"
+    goal: "Dessiner un schéma conforme au vocabulaire de la DEC-0038 : palette, nœuds typés, liens, zones, propriétés, annuler/refaire, deux vues reliées par « héberge »."
+    milestone: M1
+  - key: EP03
+    title: "Projets et projet d'exemple"
+    goal: "Créer, enregistrer et rouvrir un projet ; charger en un clic le projet d'exemple montré en démo."
+    milestone: M1
+  - key: EP04
+    title: "Export PNG/SVG"
+    goal: "Produire une image du schéma avec cartouche (titre, version, date, auteur) et légende générée."
+    milestone: M1
+  - key: EP05
+    title: "Démo et suite"
+    goal: "Prouver le parcours de démo de bout en bout, puis étendre à l'application desktop."
+    milestone: M2
+
+stories:
+  # ---------------------------------------------------------------- EP01 Socle
+  - key: MVP-001
+    epic: EP01
+    title: "Modèle de projet, vocabulaire des schémas et format JSON versionné"
+    type: story
+    depends_on: []
+    priority: P0
+    size: S
+    milestone: M1
+    areas: [data]
+    detail: docs/backlog/stories/MVP-001.md
+  - key: MVP-002
+    epic: EP01
+    title: "Lancer l'application en local sans serveur et poser la coquille"
+    type: story
+    depends_on: []
+    priority: P0
+    size: S
+    milestone: M1
+    areas: [frontend]
+    detail: docs/backlog/stories/MVP-002.md
+  - key: MVP-003
+    epic: EP01
+    title: "Enregistrer et relire les projets localement (port et adaptateur)"
+    type: story
+    depends_on: [MVP-001]
+    priority: P0
+    size: S
+    milestone: M1
+    areas: [data]
+    detail: docs/backlog/stories/MVP-003.md
+
+  # ---------------------------------------------------------------- EP02 Éditeur
+  - key: MVP-004
+    epic: EP02
+    title: "View-model de l'éditeur : nœuds, sélection, annuler/refaire"
+    type: story
+    depends_on: [MVP-001]
+    priority: P0
+    size: S
+    milestone: M1
+    areas: [frontend]
+    detail: docs/backlog/stories/MVP-004.md
+  - key: MVP-005
+    epic: EP02
+    title: "View-model de l'éditeur : liens et zones"
+    type: story
+    depends_on: [MVP-004]
+    priority: P0
+    size: S
+    milestone: M1
+    areas: [frontend]
+    detail: docs/backlog/stories/MVP-005.md
+  - key: MVP-006
+    epic: EP02
+    title: "Écran éditeur : canevas React Flow, palette et propriétés des nœuds"
+    type: story
+    depends_on: [MVP-002, MVP-004, MVP-009]
+    priority: P0
+    size: S
+    milestone: M1
+    areas: [frontend, design]
+    detail: docs/backlog/stories/MVP-006.md
+  - key: MVP-007
+    epic: EP02
+    title: "Liens, zones et leurs propriétés dans le canevas"
+    type: story
+    depends_on: [MVP-005, MVP-006]
+    priority: P0
+    size: S
+    milestone: M1
+    areas: [frontend]
+    detail: docs/backlog/stories/MVP-007.md
+  - key: MVP-012
+    epic: EP02
+    title: "Vue fonctionnelle et lien « héberge » entre serveur et application"
+    type: story
+    depends_on: [MVP-007, MVP-008]
+    priority: P0
+    size: S
+    milestone: M1
+    areas: [frontend]
+    detail: docs/backlog/stories/MVP-012.md
+  - key: MVP-014
+    epic: EP02
+    title: "Disposition automatique du schéma avec elkjs"
+    type: story
+    depends_on: [MVP-007]
+    priority: P1
+    size: S
+    milestone: M1
+    areas: [frontend]
+    detail: docs/backlog/stories/MVP-014.md
+
+  # ---------------------------------------------------------------- EP03 Projets et exemple
+  - key: MVP-008
+    epic: EP03
+    title: "Écran des projets : créer, enregistrer, rouvrir"
+    type: story
+    depends_on: [MVP-002, MVP-003, MVP-006]
+    priority: P0
+    size: S
+    milestone: M1
+    areas: [frontend]
+    detail: docs/backlog/stories/MVP-008.md
+  - key: MVP-011
+    epic: EP03
+    title: "Projet d'exemple fictif chargeable en un clic"
+    type: story
+    depends_on: [MVP-007, MVP-008]
+    priority: P0
+    size: S
+    milestone: M1
+    areas: [data, frontend]
+    detail: docs/backlog/stories/MVP-011.md
+
+  # ---------------------------------------------------------------- EP04 Export
+  - key: MVP-009
+    epic: EP04
+    title: "Rendu SVG du schéma avec cartouche et légende générée"
+    type: story
+    depends_on: [MVP-001]
+    priority: P0
+    size: S
+    milestone: M1
+    areas: [frontend, design]
+    detail: docs/backlog/stories/MVP-009.md
+  - key: MVP-010
+    epic: EP04
+    title: "Exporter le schéma en SVG et en PNG depuis l'éditeur"
+    type: story
+    depends_on: [MVP-008, MVP-009]
+    priority: P0
+    size: S
+    milestone: M1
+    areas: [frontend]
+    detail: docs/backlog/stories/MVP-010.md
+
+  # ---------------------------------------------------------------- EP05 Démo et suite
+  - key: MVP-013
+    epic: EP05
+    title: "Scénario e2e du parcours de démo et guide de démonstration"
+    type: task
+    depends_on: [MVP-010, MVP-011, MVP-012]
+    priority: P1
+    size: S
+    milestone: M1
+    areas: [docs, ci]
+    detail: docs/backlog/stories/MVP-013.md
+  - key: MVP-015
+    epic: EP05
+    title: "Faire fonctionner l'éditeur dans l'application desktop Electron"
+    type: story
+    depends_on: [MVP-008]
+    priority: P2
+    size: S
+    milestone: M2
+    areas: [desktop]
+    detail: docs/backlog/stories/MVP-015.md

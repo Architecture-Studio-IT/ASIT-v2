@@ -1,15 +1,15 @@
 #!/usr/bin/env python3
-"""Validate the beta backlog plan (docs/backlog/BACKLOG_BETA.yaml).
+"""Validate the MVP backlog plan (docs/backlog/BACKLOG_MVP.yaml).
 
-Checks (DEC-0035): unique and well-formed keys (US-NNN, EPNN, MN, FNN), valid references (epic, milestone,
-features, dependencies), no dependency cycle, sizes limited to XS/S/M, coherent milestones and priorities along
-dependencies, epic/story feature consistency and coverage of every "indispensable" F-id.
+Checks (DEC-0048): unique and well-formed keys (MVP-NNN, EPNN, MN), valid references (epic, milestone,
+dependencies), no dependency cycle, sizes limited to XS/S/M, coherent milestones and priorities along
+dependencies, and exactly one detail file `docs/backlog/stories/<key>.md` per story.
 
 Usage:
-    python3 scripts/backlog/validate_backlog.py docs/backlog/BACKLOG_BETA.yaml [--summary]
+    python3 scripts/backlog/validate_backlog.py docs/backlog/BACKLOG_MVP.yaml [--summary]
 
 Exit code 0 when the file is valid, 1 otherwise (errors printed in French, one per line).
-`--summary` prints a Markdown report (counts, critical path, F-id coverage) after a successful validation.
+`--summary` prints a Markdown report (counts, critical path) after a successful validation.
 """
 
 import argparse
@@ -20,18 +20,16 @@ from pathlib import Path
 
 import yaml
 
-STORY_KEY = re.compile(r"^US-\d{3}$")
+STORY_KEY = re.compile(r"^MVP-\d{3}$")
 EPIC_KEY = re.compile(r"^EP\d{2}$")
 MILESTONE_KEY = re.compile(r"^M\d+$")
-FEATURE_ID = re.compile(r"^F\d{2}$")
-DEC_ID = re.compile(r"^DEC-\d{4}$")
 
 PRIORITIES = ("P0", "P1", "P2")
 SIZE_POINTS = {"XS": 1, "S": 2, "M": 3}
 STORY_TYPES = ("story", "task")
-FEATURE_PRIORITIES = ("indispensable", "souhaitable", "apres")
-AREAS = ("docs", "ci", "infra", "backend", "frontend", "desktop", "data", "catalog", "design")
+AREAS = ("docs", "ci", "infra", "backend", "frontend", "desktop", "data", "design")
 TITLE_MAX = 80
+STORIES_DIR = "docs/backlog/stories"
 REPO_ROOT = Path(__file__).resolve().parents[2]
 
 
@@ -120,33 +118,7 @@ def _check_milestones(data, errors):
     return milestones
 
 
-def _check_features(data, errors):
-    features = {}
-    for f in _items(data, "features", errors):
-        fid = f.get("id")
-        where = f"fonctionnalité {fid!r}"
-        if not isinstance(fid, str) or not FEATURE_ID.match(fid):
-            errors.append(f"{where} : id invalide (format attendu F<nn>)")
-            continue
-        if fid in features:
-            errors.append(f"{where} : id dupliqué")
-            continue
-        if not _non_empty_str(f.get("title")):
-            errors.append(f"{where} : titre manquant")
-        priority = f.get("priority")
-        if priority not in FEATURE_PRIORITIES:
-            errors.append(f"{where} : priorité invalide {priority!r} (attendu : {', '.join(FEATURE_PRIORITIES)})")
-        deferred = f.get("deferred_by")
-        if deferred is not None and (not isinstance(deferred, str) or not DEC_ID.match(deferred)):
-            errors.append(f"{where} : deferred_by doit être un identifiant DEC-NNNN")
-            deferred = None
-        if priority == "apres" and deferred is None:
-            errors.append(f"{where} : une fonctionnalité « apres » doit citer la décision de report (deferred_by)")
-        features[fid] = {"priority": priority, "deferred_by": deferred}
-    return features
-
-
-def _check_epics(data, milestones, features, errors):
+def _check_epics(data, milestones, errors):
     epics = {}
     for e in _items(data, "epics", errors):
         key = e.get("key")
@@ -161,35 +133,22 @@ def _check_epics(data, milestones, features, errors):
             errors.append(f"{where} : titre manquant")
         if not _non_empty_str(e.get("goal")):
             errors.append(f"{where} : objectif (goal) manquant")
-        feats = e.get("features", [])
-        if not _str_list(feats):
-            errors.append(f"{where} : features doit être une liste d'ids")
-            feats = []
-        for fid in feats:
-            if fid not in features:
-                errors.append(f"{where} : fonctionnalité inconnue {fid}")
         milestone = e.get("milestone")
         if milestone not in milestones:
             errors.append(f"{where} : jalon inconnu {milestone!r}")
-        epics[key] = {"features": set(feats), "milestone": milestone}
+        epics[key] = {"milestone": milestone}
     return epics
 
 
-def _check_detail(where, detail, base_dir, errors):
-    if isinstance(detail, dict):
-        if not detail:
-            errors.append(f"{where} : detail ne doit pas être un objet vide")
-        return
-    if not _non_empty_str(detail):
-        errors.append(f"{where} : detail manquant (« todo », un texte, un objet ou un chemin .md)")
-        return
-    text = detail.strip()
-    if text.endswith(".md") and "\n" not in text:
-        if not (base_dir / text).is_file():
-            errors.append(f"{where} : le fichier de détail « {text} » n'existe pas")
+def _check_detail(where, key, detail, base_dir, errors):
+    expected = f"{STORIES_DIR}/{key}.md"
+    if detail != expected:
+        errors.append(f"{where} : detail doit valoir « {expected} » (un fichier par story)")
+    elif not (base_dir / expected).is_file():
+        errors.append(f"{where} : le fichier de détail « {expected} » n'existe pas")
 
 
-def _check_stories(data, milestones, features, epics, base_dir, errors):
+def _check_stories(data, milestones, epics, base_dir, errors):
     retired = data.get("retired", [])
     if not _str_list(retired):
         errors.append("section « retired » : liste de clés attendue")
@@ -200,7 +159,7 @@ def _check_stories(data, milestones, features, epics, base_dir, errors):
         key = s.get("key")
         where = f"story {key!r}"
         if not isinstance(key, str) or not STORY_KEY.match(key):
-            errors.append(f"{where} : clé invalide (format attendu US-<nnn>)")
+            errors.append(f"{where} : clé invalide (format attendu MVP-<nnn>)")
             continue
         if key in stories:
             errors.append(f"{where} : clé dupliquée")
@@ -217,13 +176,6 @@ def _check_stories(data, milestones, features, epics, base_dir, errors):
             errors.append(f"{where} : titre de {len(title)} caractères (maximum {TITLE_MAX})")
         if s.get("type") not in STORY_TYPES:
             errors.append(f"{where} : type invalide {s.get('type')!r} (attendu : story ou task)")
-        feats = s.get("features", [])
-        if not _str_list(feats):
-            errors.append(f"{where} : features doit être une liste d'ids")
-            feats = []
-        for fid in feats:
-            if fid not in features:
-                errors.append(f"{where} : fonctionnalité inconnue {fid}")
         deps = s.get("depends_on", [])
         if not _str_list(deps):
             errors.append(f"{where} : depends_on doit être une liste de clés")
@@ -251,17 +203,27 @@ def _check_stories(data, milestones, features, epics, base_dir, errors):
         if "detail" not in s:
             errors.append(f"{where} : champ detail manquant")
         else:
-            _check_detail(where, s.get("detail"), base_dir, errors)
+            _check_detail(where, key, s.get("detail"), base_dir, errors)
         stories[key] = {
             "epic": epic,
             "title": title if isinstance(title, str) else "",
-            "features": set(feats),
             "depends_on": [d for d in deps if d != key],
             "priority": priority,
             "size": size,
             "milestone": milestone,
         }
+    _check_orphan_files(stories, base_dir, errors)
     return stories
+
+
+def _check_orphan_files(stories, base_dir, errors):
+    """Every story file of the stories directory must belong to a story of the backlog."""
+    directory = base_dir / STORIES_DIR
+    if not directory.is_dir():
+        return
+    for path in sorted(directory.glob("*.md")):
+        if path.stem not in stories:
+            errors.append(f"fichier {STORIES_DIR}/{path.name} : aucune story du backlog ne porte la clé {path.stem}")
 
 
 def find_cycle(stories):
@@ -295,17 +257,12 @@ def find_cycle(stories):
     return None
 
 
-def _check_cross(stories, epics, milestones, features, errors):
+def _check_cross(stories, epics, milestones, errors):
     rank = {p: i for i, p in enumerate(PRIORITIES)}
     for key, s in sorted(stories.items()):
         epic = epics.get(s["epic"])
         due = milestones.get(s["milestone"])
         if epic is not None:
-            extra = s["features"] - epic["features"]
-            if extra:
-                errors.append(
-                    f"story {key} : fonctionnalités {', '.join(sorted(extra))} absentes de son épic {s['epic']}"
-                )
             epic_due = milestones.get(epic["milestone"])
             if due is not None and epic_due is not None and due > epic_due:
                 errors.append(
@@ -325,37 +282,12 @@ def _check_cross(stories, epics, milestones, features, errors):
                 errors.append(
                     f"story {key} ({s['priority']}) dépend de {dep} de priorité plus basse ({other['priority']})"
                 )
-    for key, epic in sorted(epics.items()):
-        own = [s for s in stories.values() if s["epic"] == key]
-        if not own:
+    for key in sorted(epics):
+        if not any(s["epic"] == key for s in stories.values()):
             errors.append(f"épic {key} : aucune story")
-            continue
-        covered = set().union(*(s["features"] for s in own))
-        missing = epic["features"] - covered
-        if missing:
-            errors.append(f"épic {key} : fonctionnalités {', '.join(sorted(missing))} couvertes par aucune de ses stories")
-    coverage = feature_coverage(stories)
-    for fid, f in sorted(features.items()):
-        covered_by = coverage.get(fid, [])
-        if f["priority"] == "indispensable" and not covered_by:
-            errors.append(f"fonctionnalité {fid} (indispensable) : couverte par aucune story")
-        elif f["priority"] == "souhaitable" and not covered_by and f["deferred_by"] is None:
-            errors.append(f"fonctionnalité {fid} (souhaitable) : ni couverte ni reportée (deferred_by)")
-        elif f["priority"] == "apres" and covered_by:
-            errors.append(
-                f"fonctionnalité {fid} (après bêta) : couverte par {', '.join(covered_by)} ; changer sa priorité par une DEC"
-            )
     cycle = find_cycle(stories)
     if cycle:
         errors.append(f"cycle de dépendances : {' -> '.join(cycle)}")
-
-
-def feature_coverage(stories):
-    coverage = {}
-    for key, s in sorted(stories.items()):
-        for fid in s["features"]:
-            coverage.setdefault(fid, []).append(key)
-    return coverage
 
 
 def critical_path(stories, keys=None):
@@ -391,13 +323,12 @@ def analyse(data, base_dir=REPO_ROOT):
     """Validate a parsed backlog. Returns (errors, model) where model holds the normalised sections."""
     errors = []
     if not isinstance(data, dict):
-        return ["le fichier doit contenir un objet YAML (milestones, features, epics, stories)"], None
+        return ["le fichier doit contenir un objet YAML (milestones, epics, stories)"], None
     milestones = _check_milestones(data, errors)
-    features = _check_features(data, errors)
-    epics = _check_epics(data, milestones, features, errors)
-    stories = _check_stories(data, milestones, features, epics, Path(base_dir), errors)
-    _check_cross(stories, epics, milestones, features, errors)
-    model = {"milestones": milestones, "features": features, "epics": epics, "stories": stories}
+    epics = _check_epics(data, milestones, errors)
+    stories = _check_stories(data, milestones, epics, Path(base_dir), errors)
+    _check_cross(stories, epics, milestones, errors)
+    model = {"milestones": milestones, "epics": epics, "stories": stories}
     return errors, model
 
 
@@ -416,27 +347,20 @@ def summary_markdown(data, model):
     lines += ["", "| Priorité | Stories |", "|---|---|"]
     for p in PRIORITIES:
         lines.append(f"| {p} | {sum(1 for s in stories.values() if s['priority'] == p)} |")
-    lines += ["", "| Épic | Stories | Points |", "|---|---|---|"]
-    for key in sorted(epics):
-        own = [s for s in stories.values() if s["epic"] == key]
-        lines.append(f"| {key} | {len(own)} | {sum(SIZE_POINTS[s['size']] for s in own)} |")
     lines += ["", "Chemins critiques (chaîne de dépendances la plus lourde en points), cumulés jusqu'à chaque jalon :", ""]
     for key, due in model["milestones"].items():
         subset = [k for k, s in stories.items() if model["milestones"].get(s["milestone"]) <= due]
         chain, weight = critical_path(stories, subset)
         path = " → ".join(f"{k} ({stories[k]['size']})" for k in chain)
         lines.append(f"- jusqu'à {key} ({len(chain)} stories, {weight} points) : {path}")
-    lines += ["", "| F-id | Priorité A1 | Stories |", "|---|---|---|"]
-    coverage = feature_coverage(stories)
-    for fid, f in sorted(model["features"].items()):
-        covered = ", ".join(coverage.get(fid, [])) or f"reportée ({f['deferred_by']})"
-        lines.append(f"| {fid} | {f['priority']} | {covered} |")
+    roots = sorted(k for k, s in stories.items() if not s["depends_on"])
+    lines += ["", f"Stories sans dépendance (lançables en parallèle dès le début) : {', '.join(roots)}"]
     return "\n".join(lines)
 
 
 def main(argv=None):
-    parser = argparse.ArgumentParser(description="Valide le plan de backlog bêta (YAML).")
-    parser.add_argument("path", help="chemin du fichier YAML (docs/backlog/BACKLOG_BETA.yaml)")
+    parser = argparse.ArgumentParser(description="Valide le plan de backlog MVP (YAML).")
+    parser.add_argument("path", help="chemin du fichier YAML (docs/backlog/BACKLOG_MVP.yaml)")
     parser.add_argument("--summary", action="store_true", help="affiche un rapport Markdown si le fichier est valide")
     parser.add_argument(
         "--root", default=str(REPO_ROOT), help="racine du dépôt pour résoudre les chemins de detail (défaut : dépôt)"

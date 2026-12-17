@@ -2,11 +2,22 @@
 
 Ce fichier est lu par tout agent (Claude Code, autres) travaillant dans ce dépôt. `AGENTS.md` y renvoie.
 
+> ## Périmètre : projet étudiant, sans budget, local, faire simple
+> ASIT est un **projet étudiant EPITECH sans aucun budget** (DEC-0039, recadrage du 2026-12-17). Il tourne en
+> **localhost** (éventuellement plus tard sur une VM fournie par l'école). Une démo est attendue le 2026-12-18 à 12:00.
+> **Il est interdit d'introduire, sans demande humaine explicite** : service payant ou externe (hébergeur, VPS, domaine,
+> certificat, fournisseur d'email, SaaS, télémétrie tierce), déploiement réel, comptes utilisateurs ou authentification,
+> signature de code, mises à jour automatiques, collaboration temps réel, catalogue ou prix, infrastructure non demandée
+> (Docker de production, broker, cache…). En cas de doute entre deux solutions : la plus simple à démontrer.
+> Backlog actuel : `docs/backlog/BACKLOG_MVP.yaml` (15 stories `MVP-xxx`, détail dans `docs/backlog/stories/`).
+> L'ancien backlog bêta est archivé dans `docs/backlog/archive-beta/` : ne pas s'en servir.
+
 ## Projet ASIT
-- ASIT (« Architect Studio IT ») : outil de conception d'architecture réseau / parc IT. L'utilisateur dessine
-  son architecture, choisit du matériel réel dans un catalogue, le configure, estime le budget et exporte.
-- Cible : projet de fin d'études Epitech (Track Solution, Tech 4, 2026/2027). Objectif actuel : une
-  **version bêta-test** utilisable par une communauté de testeurs.
+- ASIT (« Architect Studio IT ») : **designer de schémas d'architecture** (vues réseau et fonctionnelle) conformes aux
+  normes décrites dans `docs/produit/NORMES_ET_DESIGNER.md` (DEC-0038) : l'utilisateur dessine, enregistre localement,
+  charge un projet d'exemple et exporte en PNG/SVG.
+- Cible : projet de fin d'études Epitech (Track Solution, Tech 4, 2026/2027). Objectif actuel : un **MVP de démo**
+  (2026-12-18), puis la suite (jalon « Suite »).
 - Le dépôt est une refonte (`ASIT-v2`, `main` orpheline). Le prototype reste consultable en lecture seule sur la
   branche `legacy/prototype-dev` ; ne pas le considérer comme la base d'architecture.
 - Analyse produit et architecture : `docs/analyse/` (à venir, produits par les tickets A1/A2/A3).
@@ -77,18 +88,18 @@ Dépôt : `Architecture-Studio-IT/ASIT-v2`. Project : « ASIT Orga », n°1 (org
   collision d'identifiant avec une PR mergée entre-temps, renumérote ta propre entrée (rebase) avant merge.
 
 ## Stack technique
-Détail, comparatifs et justifications : `docs/architecture/STACK_ET_ARCHITECTURE.md` (décisions DEC-0009 à DEC-0026 du journal). Toute dérogation passe
-par une nouvelle DEC.
-- Langage : **TypeScript strict partout** (client, serveur, desktop, scripts), Node.js 24 LTS, TypeScript 6.0.
-- Livraison : web (SPA) **et** desktop (Electron) à partir du même code et de la même UI.
-- UI : React 19 + Vite + React Router, Tailwind CSS 4 + shadcn/ui, éditeur de schéma React Flow (`@xyflow/react`),
-  disposition elkjs.
-- Serveur : monolithe modulaire Fastify 5, API REST `/api/v1`, contrats Zod partagés ; collaboration Yjs + Hocuspocus.
-- Données : PostgreSQL 19 + Drizzle ORM ; PGlite (Postgres en WASM) pour les tests et le dev, sans Docker.
-- Auth : Better Auth (sessions en base). Monorepo : pnpm workspaces + Turborepo.
-- Qualité : ESLint + Prettier, dependency-cruiser ; tests Vitest, Playwright (web et desktop), axe-core.
-- Bêta : VPS OVHcloud (France) + Docker Compose (Caddy, app, PostgreSQL). Pas de microservice, broker, Go ni
-  Elasticsearch en bêta.
+Détail et comparatifs : `docs/architecture/STACK_ET_ARCHITECTURE.md` (DEC-0009 à DEC-0026), **recadré par DEC-0039 à DEC-0049**
+(bandeau en tête de ce document). Toute dérogation passe par une nouvelle DEC.
+- Langage : **TypeScript strict partout**, Node.js 24 LTS, TypeScript 6.0. Monorepo : pnpm workspaces + Turborepo.
+- Livraison : web (SPA, `pnpm dev`) ; le desktop (Electron, même code et même UI) est en suite, sans signature ni distribution.
+- UI : React 19 + Vite, **CSS simple** alimenté par `design-tokens` (pas de shadcn/ui, Tailwind ni React Router : DEC-0049) ;
+  éditeur de schéma React Flow (`@xyflow/react`) ; disposition elkjs ; navigation par view-model.
+- Données du MVP : **stockage local du navigateur** derrière le port `ProjectRepository` (DEC-0044) ; pas de comptes
+  (DEC-0040), pas de temps réel (DEC-0041), pas de catalogue ni de prix (DEC-0045), pas de télémétrie (DEC-0043).
+- Conservés pour la suite, non requis par la démo : Fastify 5 + contrats Zod, PostgreSQL via Drizzle, PGlite (fichier
+  local, aucun serveur à installer).
+- Qualité : ESLint + Prettier, dependency-cruiser ; tests Vitest, Playwright (web et desktop), axe-core ; CI sur le runner.
+- Exécution : **uniquement en local** (DEC-0042). Pas de VPS, Docker de production, microservice, broker, Go ni Elasticsearch.
 
 ## Architecture
 Hexagonale, détail dans `docs/architecture/STACK_ET_ARCHITECTURE.md` §3 et §4 :
@@ -121,20 +132,21 @@ Détail et conventions de nommage : `docs/architecture/STACK_ET_ARCHITECTURE.md`
 - Nommage : fichiers en `kebab-case` avec suffixe de rôle, `PascalCase` pour types/classes, ports sans préfixe `I`.
 
 ## Commandes (install / test / lint / build)
-Noms standard définis dans `docs/architecture/STACK_ET_ARCHITECTURE.md` §7, **implémentés par le ticket #5 (A4)**.
-Installation et prérequis Windows : `docs/DEV_SETUP.md`.
-- `pnpm install` ; `pnpm dev` (= `dev:web`), `pnpm dev:api`, `pnpm dev:desktop`
-- `pnpm build` ; `pnpm package:desktop`
+Noms standard définis dans `docs/architecture/STACK_ET_ARCHITECTURE.md` §7. Installation et prérequis Windows :
+`docs/DEV_SETUP.md`. **Lancer l'app en local : `pnpm install` puis `pnpm dev`** (navigateur, `http://127.0.0.1:5173`).
+- `pnpm install` ; `pnpm dev` (= `dev:web` ; cible MVP-002 : serveur Vite seul, sans API), `pnpm dev:desktop` (suite),
+  `pnpm dev:api` (suite)
+- `pnpm build` ; `pnpm package:desktop` (installeur non signé, usage local seulement)
 - `pnpm test`, `pnpm test:unit`, `pnpm test:int`, `pnpm test:coverage`
 - `pnpm test:e2e`, `pnpm test:e2e:web`, `pnpm test:e2e:desktop` (requièrent `pnpm build` ; navigateur : `pnpm --filter @asit/e2e run install-browsers`)
 - `pnpm lint`, `pnpm lint:arch`, `pnpm format`, `pnpm format:check`, `pnpm typecheck`
 - `pnpm check` (`format:check` + `lint` + `typecheck` + `test`) : **à lancer avant toute PR**
-- `pnpm db:generate`, `pnpm db:migrate`, `pnpm db:seed`, `pnpm db:reset`
+- `pnpm db:generate`, `pnpm db:migrate`, `pnpm db:seed`, `pnpm db:reset` (base PGlite locale, suite)
 
 Tout fonctionne sous Windows (git-bash, PowerShell) sans Docker. Versions épinglées : Node 24.14.1, pnpm 12.29.0
 (DEC-0027) ; ajouter une dépendance = ajouter sa version exacte dans `catalog:` de `pnpm-workspace.yaml`. Contrôles Python :
 `python3 scripts/ci/check_decision_ids.py docs/decisions/JOURNAL.md`, `python3 scripts/ci/test_check_ticket_hygiene.py`,
-`python3 scripts/backlog/validate_backlog.py docs/backlog/BACKLOG_BETA.yaml` (prérequis : `python3 -m pip install -r requirements-dev.txt`).
+`python3 scripts/backlog/validate_backlog.py docs/backlog/BACKLOG_MVP.yaml --summary` (prérequis : `python3 -m pip install -r requirements-dev.txt`).
 
 ## Comment la CI valide un ticket
 Quatre checks sont **requis** pour merger dans `main` (protection de branche, DEC-0036) :
@@ -145,13 +157,13 @@ Quatre checks sont **requis** pour merger dans `main` (protection de branche, DE
    `scripts/`) est modifié, au moins un fichier de test l'est aussi (`*.test.ts`, `*.spec.ts`, `e2e/`, `test_*.py`…).
    Exception : label `no-tests-needed` **et** une ligne `Justification : <au moins 15 caractères>` dans la PR.
 3. **`decision-journal`** (ubuntu) : format et numérotation du journal.
-4. **`backlog`** (ubuntu) : validité du plan de backlog `docs/backlog/BACKLOG_BETA.yaml` (clés, dépendances sans cycle,
-   jalons, priorités, couverture des F-ids ; DEC-0035).
+4. **`backlog`** (ubuntu) : validité du plan de backlog `docs/backlog/BACKLOG_MVP.yaml` (clés `MVP-NNN`, dépendances sans cycle,
+   jalons, priorités, un fichier par story ; DEC-0048).
 
 Donc, pour qu'une PR passe : tests dans la même PR, `pnpm check` vert en local, PR liée à un ticket. Les PR venant d'un fork
 ne s'exécutent jamais sur le runner self-hosted (le check `ci` est alors « skipped » : un mainteneur doit repousser la
-branche dans le dépôt pour la valider). Sur push dans `main`, `cd.yml` publie les artefacts (web, api, installeur Windows
-non signé). Le runner tourne en service Windows sans bureau : ne jamais écrire dans le profil de l'utilisateur.
+branche dans le dépôt pour la valider). Sur push dans `main`, `cd.yml` publie des artefacts de workflow (web, api, installeur Windows
+non signé) sans rien déployer (DEC-0042). Le runner tourne en service Windows sans bureau : ne jamais écrire dans le profil de l'utilisateur.
 
 ## Synchronisation Blame
 - Le Project n°1 est synchronisé avec Blame : **ne pas renommer** les statuts (Backlog, Ready, In progress,
