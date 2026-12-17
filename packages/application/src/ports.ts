@@ -1,4 +1,4 @@
-import type { Project, Result } from '@asit/domain';
+import type { DiagramView, Project, Result } from '@asit/domain';
 
 export interface ProjectSummary {
   readonly id: string;
@@ -27,4 +27,9 @@ export interface Clock {
 /** Générateur d'identifiants injecté : jamais de `Math.random()` dans le cœur. */
 export interface IdGenerator {
   next(): string;
+}
+
+/** Rend une vue du projet en document SVG autonome (cartouche et légende inclus), depuis le modèle seul. */
+export interface SvgRenderer {
+  render(project: Project, view: DiagramView): string;
 }

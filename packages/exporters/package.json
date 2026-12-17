@@ -15,11 +15,13 @@
   },
   "dependencies": {
     "@asit/application": "workspace:*",
+    "@asit/design-tokens": "workspace:*",
     "@asit/domain": "workspace:*"
   },
   "devDependencies": {
     "@types/node": "catalog:",
     "@vitest/coverage-v8": "catalog:",
+    "jsdom": "catalog:",
     "typescript": "catalog:",
     "vitest": "catalog:"
   }

@@ -1,4 +1,4 @@
-export { NODE_SYMBOLS } from './node-symbols';
+export { NODE_SYMBOLS, ZONE_STROKES } from './node-symbols';
 /** Jetons de design (source unique des couleurs et espacements ; les maquettes se reportent ici). */
 export const tokens = {
   color: {

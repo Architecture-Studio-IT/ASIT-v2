@@ -498,3 +498,12 @@ Ce fichier est la mémoire des décisions du projet. Il est lu par tous les agen
 - Décision : avant de terminer un ticket ou d'ouvrir sa PR, lancer `pnpm sync:check` (`git fetch origin dev` puis `git merge-base --is-ancestor origin/dev HEAD`). S'il échoue : fusionner `origin/dev` dans la branche, résoudre, renuméroter ses propres décisions, rechercher les usages des éléments modifiés dans le code arrivé de `dev`, relancer `pnpm check` et les e2e, puis recommencer le contrôle.
 - Alternatives écartées : rebaser (réécrit une branche peut-être déjà poussée) ; compter sur la seule option GitHub « branche à jour obligatoire » (détection tardive, après l'ouverture de la PR, et aveugle aux conflits sémantiques).
 - Conséquences : une étape de plus en fin de ticket (`CLAUDE.md`, étape 8) ; les tickets menés en parallèle se réconcilient avant la revue, pas au moment du merge.
+
+## DEC-0054 — Moteur SVG des exports : encombrement des nœuds, textes et dépendances
+- Date : 2026-12-17
+- Statut : Active
+- Ticket : MVP-009
+- Contexte : le rendu SVG (DEC-0013) part du modèle seul, qui ne fixe ni la taille des nœuds (DEC-0050) ni de mesure de police ; il doit réutiliser les symboles de `design-tokens` et imprimer des textes français dans un document lu hors de l'application.
+- Décision : `exporters` dépend de `design-tokens` (aucune règle de `lint:arch` ne l'interdit : `adapters-not-upward` ne vise que `presenters` et `ui-*`), et `ZONE_STROKES` y rejoint `NODE_SYMBOLS`. Un nœud occupe 160 × 80 autour de son centre ; les liens joignent les bords de ces boîtes ; la largeur des textes est estimée (0,52 × corps × caractères), sans mesure. Les libellés français de l'export vivent dans `exporters/src/svg/labels.fr.ts`. `exporters` ajoute la bibliothèque `DOM` à son `tsconfig` et `jsdom` en dépendance de développement, pour que les tests analysent le SVG avec `DOMParser` ; le code de rendu n'utilise pas le DOM.
+- Alternatives écartées : dupliquer les symboles dans `exporters` ; mesurer les textes avec un canvas (non pur, non déterministe d'une machine à l'autre) ; vérifier le SVG par expressions régulières (ne prouve pas la bonne formation) ; importer les textes de `ui-react` (interdit : personne n'importe une UI).
+- Conséquences : un libellé très long peut déborder de la boîte de son nœud ; les cadres de légende et de cartouche sont légèrement plus larges que leur texte. MVP-010 réutilise `SvgProjectRenderer` pour le PNG.
