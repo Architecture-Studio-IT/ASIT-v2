@@ -1,11 +1,15 @@
-import type {
-  Clock,
-  IdGenerator,
-  KeyValueStore,
-  ProjectRepository,
-  ProjectSummary,
+import {
+  ExportDiagramUseCase,
+  type Clock,
+  type FileSaver,
+  type IdGenerator,
+  type KeyValueStore,
+  type PngRasterizer,
+  type ProjectRepository,
+  type ProjectSummary,
+  type SvgRenderer,
 } from '@asit/application';
-import { err, ok, type Project, type Result } from '@asit/domain';
+import { err, ok, type DiagramView, type Project, type Result } from '@asit/domain';
 
 export class InMemoryKeyValueStore implements KeyValueStore {
   readonly data = new Map<string, string>();
@@ -106,3 +110,54 @@ export class ManualScheduler {
     for (const task of tasks) task();
   }
 }
+
+/** Rendu SVG factice : `<svg>vue</svg>`, appels mémorisés. */
+export class FakeSvgRenderer implements SvgRenderer {
+  readonly calls: { project: Project; view: DiagramView }[] = [];
+
+  render(project: Project, view: DiagramView): string {
+    this.calls.push({ project, view });
+    return `<svg>${view}</svg>`;
+  }
+}
+
+/** Rastériseur factice : renvoie `result` (par défaut les octets `png`), appels mémorisés. */
+export class FakePngRasterizer implements PngRasterizer {
+  readonly calls: { svg: string; scale: number }[] = [];
+  readonly png = new Uint8Array([0x89, 0x50, 0x4e, 0x47]);
+  result: Result<Uint8Array, 'RASTER_FAILED'> = ok(this.png);
+
+  toPng(svg: string, scale: number): Promise<Result<Uint8Array, 'RASTER_FAILED'>> {
+    this.calls.push({ svg, scale });
+    return Promise.resolve(this.result);
+  }
+}
+
+/** Fichiers enregistrés en mémoire ; `failing` simule une écriture impossible. */
+export class InMemoryFileSaver implements FileSaver {
+  readonly files: { fileName: string; mimeType: string; data: string | Uint8Array }[] = [];
+  failing = false;
+
+  save(
+    fileName: string,
+    mimeType: string,
+    data: string | Uint8Array,
+  ): Promise<Result<void, 'SAVE_FAILED'>> {
+    if (this.failing) return Promise.resolve(err('SAVE_FAILED'));
+    this.files.push({ fileName, mimeType, data });
+    return Promise.resolve(ok(undefined));
+  }
+}
+
+/** Ports d'export factices, à étaler dans les dépendances de `AppViewModel`. */
+export const fakeExportPorts = () => ({
+  svgRenderer: new FakeSvgRenderer(),
+  pngRasterizer: new FakePngRasterizer(),
+  fileSaver: new InMemoryFileSaver(),
+});
+
+/** Cas d'usage d'export branché sur des ports factices, pour les tests qui ne l'observent pas. */
+export const fakeExportDiagram = (): ExportDiagramUseCase => {
+  const { svgRenderer, pngRasterizer, fileSaver } = fakeExportPorts();
+  return new ExportDiagramUseCase(svgRenderer, pngRasterizer, fileSaver);
+};

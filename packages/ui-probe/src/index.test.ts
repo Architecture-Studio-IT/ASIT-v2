@@ -1,6 +1,6 @@
 import { AppViewModel } from '@asit/presenters';
 import { describe, expect, it } from 'vitest';
-import { InMemoryProjectRepository, ManualScheduler } from '../../test-kit/src';
+import { fakeExportPorts, InMemoryProjectRepository, ManualScheduler } from '../../test-kit/src';
 import { mountTextUi } from './index';
 
 const deps = () => ({
@@ -8,6 +8,7 @@ const deps = () => ({
   clock: { now: () => new Date(0) },
   repository: new InMemoryProjectRepository(),
   scheduler: new ManualScheduler(),
+  ...fakeExportPorts(),
 });
 describe('ui-probe : une seconde UI se branche sur presenters sans React', () => {
   it('rend chaque instantané du view-model en texte', async () => {

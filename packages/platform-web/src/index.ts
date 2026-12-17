@@ -1,5 +1,8 @@
 import type { KeyValueStore } from '@asit/application';
 
+export { BrowserFileSaver } from './browser-file-saver';
+export { BrowserPngRasterizer } from './browser-png-rasterizer';
+
 type StorageLike = Pick<Storage, 'getItem' | 'setItem'>;
 
 /** Port `KeyValueStore` sur `localStorage` (ou tout objet Storage). */

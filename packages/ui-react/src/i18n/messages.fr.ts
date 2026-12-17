@@ -38,6 +38,15 @@ export const messages = {
     unsaved: 'Non enregistré',
     error: 'Échec de l’enregistrement',
   },
+  exports: {
+    formats: { svg: 'Exporter en SVG', png: 'Exporter en PNG' },
+    exporting: 'Export en cours…',
+    done: (fileName: string) => `Schéma exporté : ${fileName}`,
+    errors: {
+      RASTER_FAILED: 'L’image PNG n’a pas pu être générée. Réessayez ou exportez en SVG.',
+      SAVE_FAILED: 'Le fichier exporté n’a pas pu être enregistré.',
+    },
+  },
   palette: 'Palette',
   canvas: 'Canevas',
   properties: 'Propriétés',

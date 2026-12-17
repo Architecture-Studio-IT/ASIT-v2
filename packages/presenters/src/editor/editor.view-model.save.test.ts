@@ -2,6 +2,7 @@ import { SaveProjectUseCase } from '@asit/application';
 import { createEmptyProject } from '@asit/domain';
 import { describe, expect, it } from 'vitest';
 import {
+  fakeExportDiagram,
   FixedClock,
   InMemoryProjectRepository,
   ManualScheduler,
@@ -23,6 +24,7 @@ function setup() {
     project,
     ids: new SequentialIds('n'),
     saveProject: new SaveProjectUseCase(repository, clock),
+    exportDiagram: fakeExportDiagram(),
     scheduler,
   });
   return { vm, repository, scheduler };

@@ -1,5 +1,6 @@
 export { ViewModel, type ReadableViewModel } from './core/view-model';
 export type { Scheduler } from './core/scheduler';
+export type { ExportErrorCode, ExportFormat } from '@asit/application';
 export {
   AppViewModel,
   type AppDependencies,
@@ -17,6 +18,7 @@ export {
 export {
   EditorViewModel,
   type EditorSnapshot,
+  type ExportStatus,
   type MetaPatch,
   type NodePatch,
   type LinkPatch,

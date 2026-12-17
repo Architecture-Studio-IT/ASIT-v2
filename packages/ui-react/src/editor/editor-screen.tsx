@@ -2,6 +2,7 @@ import type { EditorViewModel } from '@asit/presenters';
 import { useViewModel } from '../bindings/use-view-model';
 import { messages } from '../i18n/messages.fr';
 import { DiagramCanvas } from './diagram-canvas';
+import { ExportMenu } from './export-menu';
 import { MetaForm } from './meta-form';
 import { PropertiesPanel } from './properties-panel';
 export function EditorScreen({
@@ -51,6 +52,7 @@ export function EditorScreen({
           </svg>
           {messages.redo}
         </button>
+        <ExportMenu state={state} onExport={(format) => void editor.exportActiveView(format)} />
       </div>
       <DiagramCanvas editor={editor} state={state} />
       <div className="side">

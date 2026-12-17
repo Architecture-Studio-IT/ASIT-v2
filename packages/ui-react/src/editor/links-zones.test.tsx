@@ -2,7 +2,7 @@ import { AppViewModel } from '@asit/presenters';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { Position, ReactFlowProvider } from '@xyflow/react';
 import { afterEach, expect, it } from 'vitest';
-import { InMemoryProjectRepository, ManualScheduler } from '../../../test-kit/src';
+import { fakeExportPorts, InMemoryProjectRepository, ManualScheduler } from '../../../test-kit/src';
 import { LinkEdge } from './link-edge';
 import { ZoneNode } from './zone-node';
 import { PropertiesPanel } from './properties-panel';
@@ -87,6 +87,7 @@ it('modifie les propriétés du lien et de la zone sélectionnés', async () => 
     clock: { now: () => new Date(0) },
     repository: new InMemoryProjectRepository(),
     scheduler: new ManualScheduler(),
+    ...fakeExportPorts(),
   });
   // Le projet reçoit l'identifiant « 1 » ; les éléments du schéma suivent.
   await app.projects.create({ name: 'Test', author: '' });
