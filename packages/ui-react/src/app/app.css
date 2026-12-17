@@ -1,0 +1,39 @@
+/* Coquille de l'application : les variables --color-* et --space-* viennent de @asit/design-tokens. */
+.app-shell {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background: var(--color-background);
+  color: var(--color-foreground);
+  font-family: system-ui, 'Segoe UI', Roboto, sans-serif;
+}
+
+.app-shell__header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-md);
+  padding: var(--space-md) var(--space-lg);
+  border-bottom: 1px solid color-mix(in srgb, var(--color-foreground) 15%, transparent);
+}
+
+.app-shell__title {
+  margin: 0;
+  font-size: 1.25rem;
+}
+
+.app-shell__platform {
+  margin: 0;
+  color: var(--color-accent);
+  font-size: 0.875rem;
+}
+
+.app-shell__main {
+  flex: 1;
+  padding: var(--space-lg);
+}
+
+.app-shell__screen-title {
+  margin: 0 0 var(--space-md);
+  font-size: 1.125rem;
+}

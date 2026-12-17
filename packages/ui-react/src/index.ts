@@ -1,1 +1,1 @@
-export { mountHome } from './mount';
+export { mountApp } from './mount';

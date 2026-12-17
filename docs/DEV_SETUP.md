@@ -44,9 +44,9 @@ ne se commite.
 
 | Commande | Effet |
 |---|---|
-| `pnpm dev` (= `pnpm dev:web`) | API (<http://127.0.0.1:3000>, migrations appliquées sur PGlite) + web Vite (<http://127.0.0.1:5173>, proxy `/api`) |
-| `pnpm dev:api` | API seule |
-| `pnpm dev:desktop` | API + Electron en développement (electron-vite) |
+| `pnpm dev` (= `pnpm dev:web`) | Web Vite seul (<http://127.0.0.1:5173>) : aucun serveur API, les données restent dans le navigateur |
+| `pnpm dev:api` | API seule (<http://127.0.0.1:3000>, migrations appliquées sur PGlite), facultative |
+| `pnpm dev:desktop` | Electron en développement (electron-vite), sans API |
 | `pnpm build` | Compile `apps/api` (`dist/`), `apps/web` (`dist/`) et `apps/desktop` (`out/`) |
 | `pnpm package:desktop` | Installeur Windows NSIS non signé dans `apps/desktop/release/` |
 
@@ -58,7 +58,7 @@ ne se commite.
 | `pnpm test` / `test:unit` / `test:int` | Vitest : tout / `*.test.ts` seuls / `*.int.test.ts` seuls |
 | `pnpm test:coverage` | Idem avec couverture ; seuils bloquants : `domain` 90 %, `application` 85 %, `presenters` 80 % |
 | `pnpm test:e2e:web` | Playwright (Chromium + axe) sur `apps/web` ; **requiert `pnpm build`** |
-| `pnpm test:e2e:desktop` | Playwright `_electron` : la fenêtre démarre et affiche l'accueil ; **requiert `pnpm build`** |
+| `pnpm test:e2e:desktop` | Playwright `_electron` : la fenêtre démarre et affiche la coquille ; **requiert `pnpm build`** |
 | `pnpm test:e2e` | Les deux e2e à la suite |
 | `pnpm lint` | ESLint (règles typées) + `lint:arch` |
 | `pnpm lint:arch` | dependency-cruiser : règles de dépendances de l'architecture (`.dependency-cruiser.cjs`) |
