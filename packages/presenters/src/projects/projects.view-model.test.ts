@@ -1,5 +1,6 @@
 import {
   CreateProjectUseCase,
+  CreateSampleProjectUseCase,
   DeleteProjectUseCase,
   ListProjectsUseCase,
   OpenProjectUseCase,
@@ -13,11 +14,13 @@ import { ProjectsViewModel } from '../index';
 function setup() {
   const repository = new InMemoryProjectRepository();
   const clock = new FixedClock(new Date('2026-12-17T10:00:00Z'));
+  const ids = new SequentialIds('p');
   const opened: Project[] = [];
   const vm = new ProjectsViewModel({
     listProjects: new ListProjectsUseCase(repository),
     openProject: new OpenProjectUseCase(repository),
-    createProject: new CreateProjectUseCase(new SequentialIds('p'), clock),
+    createProject: new CreateProjectUseCase(ids, clock),
+    createSampleProject: new CreateSampleProjectUseCase(ids, clock, repository),
     saveProject: new SaveProjectUseCase(repository, clock),
     deleteProject: new DeleteProjectUseCase(repository),
     onOpen: (project) => opened.push(project),
@@ -58,6 +61,36 @@ describe('ProjectsViewModel', () => {
     expect(vm.getSnapshot().errorCode).toBe('NAME_REQUIRED');
     expect(opened).toEqual([]);
     expect(repository.projects.size).toBe(0);
+  });
+
+  it('charge le projet d’exemple, l’ouvre et l’ajoute à la liste à chaque clic', async () => {
+    const { vm, repository, clock, opened } = setup();
+    await vm.load();
+    await vm.createSample();
+    clock.advance(1000);
+    await vm.createSample();
+    expect(opened.map(({ id, meta }) => [id, meta.name])).toEqual([
+      ['p-1', 'Groupe Norvane'],
+      ['p-2', 'Groupe Norvane'],
+    ]);
+    expect(repository.projects.get('p-1')).toEqual(opened[0]);
+    expect(vm.getSnapshot()).toEqual({
+      status: 'ready',
+      projects: [
+        { id: 'p-2', name: 'Groupe Norvane', updatedAt: '2026-12-17T10:00:01.000Z' },
+        { id: 'p-1', name: 'Groupe Norvane', updatedAt: '2026-12-17T10:00:00.000Z' },
+      ],
+      unreadable: [],
+    });
+  });
+
+  it('signale l’échec d’enregistrement du projet d’exemple sans l’ouvrir', async () => {
+    const { vm, repository, opened } = setup();
+    await vm.load();
+    repository.failure = new Error('quota');
+    await vm.createSample();
+    expect(vm.getSnapshot()).toMatchObject({ status: 'ready', errorCode: 'SAVE_FAILED' });
+    expect(opened).toEqual([]);
   });
 
   it('signale un échec d’enregistrement à la création', async () => {

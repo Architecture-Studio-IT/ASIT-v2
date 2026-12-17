@@ -1,4 +1,5 @@
 export { err, ok, type Result } from './result';
+export { buildNorvaneSample, type SampleProjectInput } from './sample/norvane-sample';
 export {
   createEmptyDiagram,
   type Diagram,

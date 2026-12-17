@@ -12,6 +12,7 @@ export const messages = {
     name: 'Nom',
     author: 'Auteur',
     submit: 'Créer le projet',
+    loadSample: 'Charger le projet d’exemple',
     updatedAt: 'Modifié le',
     open: 'Ouvrir',
     remove: 'Supprimer',

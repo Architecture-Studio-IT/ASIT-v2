@@ -66,6 +66,14 @@ describe('ProjectsScreen', () => {
     expect(screen.getByRole('alert').textContent).toBe('Donnez un nom au projet.');
   });
 
+  it('charge le projet d’exemple même quand la liste n’est pas vide', async () => {
+    const { app, repository } = await setup(['Agence']);
+    await click(screen.getByRole('button', { name: 'Charger le projet d’exemple' }));
+    expect(app.getSnapshot()).toMatchObject({ screen: 'editor', projectId: 'p-2' });
+    expect(repository.projects.get('p-2')?.meta.name).toBe('Groupe Norvane');
+    expect(repository.projects.has('p-1')).toBe(true);
+  });
+
   it('liste les projets et en ouvre un', async () => {
     const { app } = await setup(['Agence']);
     const item = screen.getByRole('listitem');

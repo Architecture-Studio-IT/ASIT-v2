@@ -1,5 +1,11 @@
 // @vitest-environment jsdom
-import { createEmptyProject, type Diagram, type Project } from '@asit/domain';
+import {
+  buildNorvaneSample,
+  createEmptyProject,
+  DIAGRAM_VIEWS,
+  type Diagram,
+  type Project,
+} from '@asit/domain';
 import { describe, expect, it } from 'vitest';
 import { renderProjectSvg } from './render-project-svg';
 import { SvgProjectRenderer } from './svg-project.renderer';
@@ -187,5 +193,31 @@ describe('renderProjectSvg', () => {
 
   it('conserve le rendu du petit projet de référence', async () => {
     await expect(svg).toMatchFileSnapshot('./__snapshots__/small-network.svg');
+  });
+});
+
+describe('renderProjectSvg sur le projet d’exemple', () => {
+  const sample = buildNorvaneSample({ id: 'sample', date: '2026-12-17' });
+
+  /** Boîte rendue de chaque nœud (symbole, libellé et type), relue depuis le SVG : 160 × 80 autour du centre. */
+  const renderedBoxes = (document: Document) =>
+    [...document.querySelectorAll('g.node')].map((group) => {
+      const symbol = group.querySelector('g')?.getAttribute('transform') ?? '';
+      const [, x = 'NaN', y = 'NaN'] = /translate\(([\d.-]+) ([\d.-]+)\)/.exec(symbol) ?? [];
+      const center = { x: Number(x) + 20, y: Number(y) + 38 };
+      return { label: group.querySelector('text')?.textContent, ...center };
+    });
+
+  it.each(DIAGRAM_VIEWS)('rend la vue %s sans aucun nœud qui en chevauche un autre', (view) => {
+    const document = parseSvg(new SvgProjectRenderer().render(sample, view));
+    const boxes = renderedBoxes(document);
+    expect(boxes.map((box) => box.label)).toEqual(sample[view].nodes.map((node) => node.label));
+    const overlaps = boxes.flatMap((a, index) =>
+      boxes
+        .slice(index + 1)
+        .filter((b) => Math.abs(a.x - b.x) < 160 && Math.abs(a.y - b.y) < 80)
+        .map((b) => `${a.label} / ${b.label}`),
+    );
+    expect(overlaps).toEqual([]);
   });
 });
