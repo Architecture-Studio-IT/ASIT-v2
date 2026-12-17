@@ -88,7 +88,11 @@ function Workspace({ editor, state }: Props) {
     selected: state.selection.includes(link.id),
     markerStart: arrow,
     markerEnd: arrow,
-    data: { link, missing: state.completeness.linksWithoutProtocol.includes(link.id) },
+    data: {
+      link,
+      missingProtocol: state.completeness.linksWithoutProtocol.includes(link.id),
+      missingDirection: state.completeness.linksWithoutDirection.includes(link.id),
+    },
   }));
   const nodes: Card[] = state.nodes.map((node) => ({
     zIndex: 1,

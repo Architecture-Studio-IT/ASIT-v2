@@ -5,6 +5,7 @@ import { DiagramCanvas } from './diagram-canvas';
 import { ExportMenu } from './export-menu';
 import { MetaForm } from './meta-form';
 import { PropertiesPanel } from './properties-panel';
+import { ViewSwitcher } from './view-switcher';
 export function EditorScreen({
   editor,
   onClose,
@@ -36,7 +37,7 @@ export function EditorScreen({
           {messages.back}
         </button>
         <h2>{messages.screens.editor}</h2>
-        <span>{messages.views[state.activeView]}</span>
+        <ViewSwitcher active={state.activeView} onChange={(view) => editor.setActiveView(view)} />
         <p className="save-status" role="status" data-status={state.saveStatus}>
           {messages.saveStatus[state.saveStatus]}
         </p>
@@ -54,7 +55,8 @@ export function EditorScreen({
         </button>
         <ExportMenu state={state} onExport={(format) => void editor.exportActiveView(format)} />
       </div>
-      <DiagramCanvas editor={editor} state={state} />
+      {/* Un canevas par vue : chaque schéma garde son propre cadrage à l'ouverture. */}
+      <DiagramCanvas key={state.activeView} editor={editor} state={state} />
       <div className="side">
         <PropertiesPanel state={state} editor={editor} />
         <MetaForm meta={state.meta} onUpdate={(patch) => editor.updateMeta(patch)} />
