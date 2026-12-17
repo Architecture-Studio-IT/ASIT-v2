@@ -16,6 +16,7 @@
   "dependencies": {
     "@asit/application": "workspace:*",
     "@asit/client-infra": "workspace:*",
+    "@asit/exporters": "workspace:*",
     "@asit/platform-web": "workspace:*",
     "@asit/presenters": "workspace:*",
     "@asit/ui-react": "workspace:*"

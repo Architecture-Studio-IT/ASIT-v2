@@ -1,12 +1,16 @@
 import {
   CreateProjectUseCase,
   DeleteProjectUseCase,
+  ExportDiagramUseCase,
   ListProjectsUseCase,
   OpenProjectUseCase,
   SaveProjectUseCase,
   type Clock,
+  type FileSaver,
   type IdGenerator,
+  type PngRasterizer,
   type ProjectRepository,
+  type SvgRenderer,
 } from '@asit/application';
 import type { Project } from '@asit/domain';
 import type { Scheduler } from '../core/scheduler';
@@ -31,17 +35,26 @@ export interface AppDependencies {
   readonly repository: ProjectRepository;
   /** Planifie l'enregistrement automatique de l'éditeur. */
   readonly scheduler: Scheduler;
+  readonly svgRenderer: SvgRenderer;
+  readonly pngRasterizer: PngRasterizer;
+  readonly fileSaver: FileSaver;
 }
 
 /** Coquille de l'application : quel écran est affiché (codes uniquement, jamais de texte). */
 export class AppViewModel extends ViewModel<AppSnapshot> {
   readonly projects: ProjectsViewModel;
   readonly #saveProject: SaveProjectUseCase;
+  readonly #exportDiagram: ExportDiagramUseCase;
 
   constructor(private readonly deps: AppDependencies) {
     super({ platform: deps.platform, screen: 'projects', projectId: null });
     const { repository, ids, clock } = deps;
     this.#saveProject = new SaveProjectUseCase(repository, clock);
+    this.#exportDiagram = new ExportDiagramUseCase(
+      deps.svgRenderer,
+      deps.pngRasterizer,
+      deps.fileSaver,
+    );
     this.projects = new ProjectsViewModel({
       listProjects: new ListProjectsUseCase(repository),
       openProject: new OpenProjectUseCase(repository),
@@ -59,6 +72,7 @@ export class AppViewModel extends ViewModel<AppSnapshot> {
       project,
       ids: this.deps.ids,
       saveProject: this.#saveProject,
+      exportDiagram: this.#exportDiagram,
       scheduler: this.deps.scheduler,
     });
     this.setState({ platform: current.platform, screen: 'editor', projectId: project.id, editor });

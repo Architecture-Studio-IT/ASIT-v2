@@ -2,6 +2,7 @@ import { SaveProjectUseCase } from '@asit/application';
 import { createEmptyProject, validateProject } from '@asit/domain';
 import { describe, expect, it } from 'vitest';
 import {
+  fakeExportDiagram,
   FixedClock,
   InMemoryProjectRepository,
   ManualScheduler,
@@ -20,6 +21,7 @@ function editor() {
       new InMemoryProjectRepository(),
       new FixedClock(new Date(0)),
     ),
+    exportDiagram: fakeExportDiagram(),
     scheduler: new ManualScheduler(),
   });
   vm.addNode('server', { x: 20, y: 20 });

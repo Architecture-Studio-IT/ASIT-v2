@@ -33,3 +33,17 @@ export interface IdGenerator {
 export interface SvgRenderer {
   render(project: Project, view: DiagramView): string;
 }
+
+/** Convertit un document SVG en image PNG, agrandie d'un facteur `scale`. */
+export interface PngRasterizer {
+  toPng(svg: string, scale: number): Promise<Result<Uint8Array, 'RASTER_FAILED'>>;
+}
+
+/** Écrit un fichier pour l'utilisateur (téléchargement côté navigateur). */
+export interface FileSaver {
+  save(
+    fileName: string,
+    mimeType: string,
+    data: string | Uint8Array,
+  ): Promise<Result<void, 'SAVE_FAILED'>>;
+}

@@ -1,7 +1,7 @@
 import { AppViewModel } from '@asit/presenters';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { InMemoryProjectRepository, ManualScheduler } from '../../../test-kit/src';
+import { fakeExportPorts, InMemoryProjectRepository, ManualScheduler } from '../../../test-kit/src';
 import { AppShell } from './app-shell';
 
 const deps = () => ({
@@ -9,6 +9,7 @@ const deps = () => ({
   clock: { now: () => new Date(0) },
   repository: new InMemoryProjectRepository(),
   scheduler: new ManualScheduler(),
+  ...fakeExportPorts(),
 });
 afterEach(cleanup);
 

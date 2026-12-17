@@ -1,4 +1,10 @@
-import type { IdGenerator, SaveProjectUseCase } from '@asit/application';
+import type {
+  ExportDiagramUseCase,
+  ExportErrorCode,
+  ExportFormat,
+  IdGenerator,
+  SaveProjectUseCase,
+} from '@asit/application';
 import {
   err,
   nodeTypesOf,
@@ -23,10 +29,16 @@ import { EditorHistory } from './editor-history';
 import { withZoneParents, zonesContaining } from './zone-geometry';
 
 export type SaveStatus = 'saved' | 'saving' | 'unsaved' | 'error';
+export type ExportStatus = 'idle' | 'exporting' | 'done' | 'error';
 
 export interface EditorSnapshot extends Pick<Diagram, 'nodes' | 'links' | 'zones'> {
   readonly meta: ProjectMeta;
   readonly saveStatus: SaveStatus;
+  readonly exportStatus: ExportStatus;
+  /** Code de l'échec quand `exportStatus` vaut `error`. */
+  readonly exportError?: ExportErrorCode | undefined;
+  /** Nom du dernier fichier exporté quand `exportStatus` vaut `done`. */
+  readonly exportedFileName?: string | undefined;
   readonly activeView: DiagramView;
   readonly selection: readonly string[];
   readonly palette: readonly NodeType[];
@@ -58,6 +70,10 @@ interface SaveState {
   readonly failed: boolean;
 }
 
+type ExportState = Pick<EditorSnapshot, 'exportStatus' | 'exportError' | 'exportedFileName'>;
+
+const IDLE_EXPORT: ExportState = { exportStatus: 'idle' };
+
 function saveStatusOf(project: Project, { saved, saving, failed }: SaveState): SaveStatus {
   if (saving) return 'saving';
   if (failed) return 'error';
@@ -88,6 +104,7 @@ const fieldsByType = {
 function snapshot(
   history: EditorHistory,
   save: SaveState,
+  exportState: ExportState,
   activeView: DiagramView,
   selection: readonly string[],
 ): EditorSnapshot {
@@ -97,6 +114,9 @@ function snapshot(
   return {
     meta: history.project.meta,
     saveStatus: saveStatusOf(history.project, save),
+    exportStatus: exportState.exportStatus,
+    exportError: exportState.exportError,
+    exportedFileName: exportState.exportedFileName,
     selectedNode,
     fields: selectedNode ? fieldsByType[selectedNode.type] : [],
     activeView,
@@ -119,8 +139,10 @@ export class EditorViewModel extends ViewModel<EditorSnapshot> {
   readonly #ids: IdGenerator;
   readonly #history: EditorHistory;
   readonly #saveProject: SaveProjectUseCase;
+  readonly #exportDiagram: ExportDiagramUseCase;
   readonly #scheduler: Scheduler;
   #save: SaveState;
+  #export: ExportState = IDLE_EXPORT;
   #saveQueue: Promise<void> = Promise.resolve();
   #cancelScheduledSave: (() => void) | undefined;
 
@@ -128,19 +150,22 @@ export class EditorViewModel extends ViewModel<EditorSnapshot> {
     project,
     ids,
     saveProject,
+    exportDiagram,
     scheduler,
   }: {
     project: Project;
     ids: IdGenerator;
     saveProject: SaveProjectUseCase;
+    exportDiagram: ExportDiagramUseCase;
     scheduler: Scheduler;
   }) {
     const history = new EditorHistory(project);
     const save = { saved: project, saving: false, failed: false };
-    super(snapshot(history, save, 'network', []));
+    super(snapshot(history, save, IDLE_EXPORT, 'network', []));
     this.#ids = ids;
     this.#history = history;
     this.#saveProject = saveProject;
+    this.#exportDiagram = exportDiagram;
     this.#scheduler = scheduler;
     this.#save = save;
   }
@@ -152,7 +177,7 @@ export class EditorViewModel extends ViewModel<EditorSnapshot> {
   setActiveView(view: DiagramView): void {
     this.#history.endMove();
     if (view === this.getSnapshot().activeView) return;
-    this.setState(snapshot(this.#history, this.#save, view, []));
+    this.setState(snapshot(this.#history, this.#save, this.#export, view, []));
   }
 
   updateMeta(patch: MetaPatch): void {
@@ -302,7 +327,7 @@ export class EditorViewModel extends ViewModel<EditorSnapshot> {
     this.#history.endMove();
     const state = this.getSnapshot();
     const selection = existingIds(state, ids);
-    this.setState(snapshot(this.#history, this.#save, state.activeView, selection));
+    this.setState(snapshot(this.#history, this.#save, this.#export, state.activeView, selection));
   }
 
   deleteSelection(): void {
@@ -366,15 +391,35 @@ export class EditorViewModel extends ViewModel<EditorSnapshot> {
     }
   }
 
+  /** Exporte la vue active telle qu'affichée ; un export déjà en cours rend cet appel sans effet. */
+  async exportActiveView(format: ExportFormat): Promise<void> {
+    this.#history.endMove();
+    if (this.#export.exportStatus === 'exporting') return;
+    this.#setExport({ exportStatus: 'exporting' });
+    const { activeView } = this.getSnapshot();
+    const result = await this.#exportDiagram.execute(this.getProject(), activeView, format);
+    this.#setExport(
+      result.ok
+        ? { exportStatus: 'done', exportedFileName: result.value.fileName }
+        : { exportStatus: 'error', exportError: result.error },
+    );
+  }
+
   #setSave(save: SaveState): void {
     this.#save = save;
     const { activeView, selection } = this.getSnapshot();
-    this.setState(snapshot(this.#history, save, activeView, selection));
+    this.setState(snapshot(this.#history, save, this.#export, activeView, selection));
+  }
+
+  #setExport(exportState: ExportState): void {
+    this.#export = exportState;
+    const { activeView, selection } = this.getSnapshot();
+    this.setState(snapshot(this.#history, this.#save, exportState, activeView, selection));
   }
 
   /** Publie un changement validé du projet et planifie son enregistrement automatique. */
   #changed(activeView: DiagramView, selection: readonly string[]): void {
-    this.setState(snapshot(this.#history, this.#save, activeView, selection));
+    this.setState(snapshot(this.#history, this.#save, this.#export, activeView, selection));
     this.#cancelScheduledSave?.();
     this.#cancelScheduledSave = this.#scheduler.schedule(() => {
       this.#cancelScheduledSave = undefined;

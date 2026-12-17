@@ -1,5 +1,6 @@
 import { KeyValueProjectRepository } from '@asit/client-infra';
-import { WebKeyValueStore } from '@asit/platform-web';
+import { SvgProjectRenderer } from '@asit/exporters';
+import { BrowserFileSaver, BrowserPngRasterizer, WebKeyValueStore } from '@asit/platform-web';
 import { AppViewModel, type Scheduler } from '@asit/presenters';
 
 /** Délai de l'enregistrement automatique après la dernière modification. */
@@ -20,6 +21,9 @@ export const composeApp = (storage: Pick<Storage, 'getItem' | 'setItem'>): AppVi
     clock: { now: () => new Date() },
     repository: new KeyValueProjectRepository(new WebKeyValueStore(storage)),
     scheduler: timerScheduler,
+    svgRenderer: new SvgProjectRenderer(),
+    pngRasterizer: new BrowserPngRasterizer(),
+    fileSaver: new BrowserFileSaver(),
   });
   void app.projects.load();
   return app;

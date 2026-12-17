@@ -63,6 +63,20 @@
   color: #8a1c1c;
   font-weight: 600;
 }
+.export-menu {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-left: auto;
+}
+.editor .export-status {
+  margin: 0;
+  font-size: 13px;
+}
+.editor .export-status[data-status='error'] {
+  color: #8a1c1c;
+  font-weight: 600;
+}
 .palette,
 .side {
   overflow: auto;
@@ -275,6 +289,10 @@
   }
   .toolbar button {
     white-space: nowrap;
+  }
+  .export-menu {
+    flex-wrap: wrap;
+    gap: 6px;
   }
   .toolbar h2 {
     font-size: 15px;
