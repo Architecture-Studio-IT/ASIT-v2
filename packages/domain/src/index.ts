@@ -1,2 +1,47 @@
 export { err, ok, type Result } from './result';
+export {
+  createEmptyDiagram,
+  type Diagram,
+  type DiagramLink,
+  type DiagramNode,
+  type Point,
+  type Rect,
+  type Zone,
+} from './schema/diagram';
+export {
+  CURRENT_SCHEMA_VERSION,
+  INITIAL_PROJECT_VERSION,
+  createEmptyProject,
+  type Hosting,
+  type NewProjectInput,
+  type Project,
+  type ProjectMeta,
+} from './schema/project';
+export { parseProject, serializeProject, type ProjectParseError } from './schema/project-json';
+export {
+  validateProject,
+  type DiagramErrorCode,
+  type ProjectError,
+  type ProjectErrorCode,
+} from './schema/validate-project';
+export {
+  DIAGRAM_VIEWS,
+  FUNCTIONAL_NODE_TYPES,
+  FUNCTIONAL_ZONE_KINDS,
+  LINK_DIRECTIONS,
+  LINK_STYLES,
+  NETWORK_NODE_TYPES,
+  NETWORK_ZONE_KINDS,
+  NODE_TYPES,
+  ZONE_KINDS,
+  nodeTypesOf,
+  zoneKindsOf,
+  type DiagramView,
+  type FunctionalNodeType,
+  type LinkDirection,
+  type LinkStyle,
+  type NetworkNodeType,
+  type NodeType,
+  type ZoneKind,
+} from './schema/vocabulary';
 export { parseVisitCounter, type VisitCounterError } from './visit-counter';
