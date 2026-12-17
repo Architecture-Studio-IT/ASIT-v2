@@ -1,0 +1,54 @@
+import AxeBuilder from '@axe-core/playwright';
+import { expect, test } from '@playwright/test';
+test('relier deux équipements, qualifier le flux et rattacher un serveur au VLAN', async ({
+  page,
+}) => {
+  await page.goto('/');
+  const button = (name: string) => page.getByRole('button', { name, exact: true });
+  await page.getByLabel('Nom').fill('Liens et zones');
+  await button('Créer le projet').click();
+  await button('Serveur').click();
+  await button('Routeur').click();
+  const server = page.getByRole('group', { name: 'Serveur', exact: true });
+  const router = page.getByRole('group', { name: 'Routeur', exact: true });
+  await server.locator('.source').dragTo(router.locator('.target'));
+  await expect(page.getByText(/protocole manquant/i)).toBeVisible();
+  await page.getByLabel('Protocole').fill('HTTPS');
+  await page.getByLabel('Port').fill('443');
+  await page.getByRole('combobox', { name: 'Sens' }).selectOption('forward');
+  await expect(page.getByText('HTTPS:443')).toBeVisible();
+  await expect(page.locator('.react-flow__edge-path')).toHaveAttribute('marker-end', /url/);
+  await button('Sous-réseau').click();
+  await page.getByLabel('Libellé').fill('LAN');
+  await page.getByLabel('VLAN').fill('10');
+  await page.getByLabel('CIDR').fill('10.10.10.0/24');
+  const zone = page.getByRole('group', { name: 'LAN', exact: true });
+  await expect(zone).toContainText('VLAN 10');
+  await expect(zone).toContainText('10.10.10.0/24');
+  await expect(zone.locator('.zone-subnet')).toHaveCSS('border-top-style', 'dashed');
+  const initialWidth = await zone.evaluate((el) => el.clientWidth);
+  const corner = zone.locator('.react-flow__resize-control.bottom.right');
+  await corner.hover();
+  const handle = await corner.boundingBox();
+  if (!handle) throw Error('Poignée de redimensionnement absente');
+  await page.mouse.down();
+  await page.mouse.move(handle.x + 64, handle.y + 16, { steps: 8 });
+  await page.mouse.up();
+  const box = await server.boundingBox();
+  if (!box) throw Error('Serveur absent');
+  const drag = async (from: number, to: number) => {
+    await page.mouse.move(box.x + 40, box.y + from);
+    await page.mouse.down();
+    await page.mouse.move(box.x + 40, box.y + to, { steps: 10 });
+    await page.mouse.up();
+  };
+  const membership = page.getByRole('region', { name: 'Propriétés' }).getByText('LAN');
+  await drag(24, -136);
+  await expect.poll(() => zone.evaluate((el) => el.clientWidth)).toBeGreaterThan(initialWidth);
+  await expect(membership).toHaveCount(0);
+  await drag(-136, 24);
+  await expect(membership).toBeVisible();
+  await page.getByText('HTTPS:443').click();
+  await expect(page.getByLabel('Port')).toHaveValue('443');
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+});

@@ -18,7 +18,11 @@ export function EditorScreen({
       onKeyDown={(e) => {
         if (
           e.key === 'Delete' &&
-          !(e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement)
+          !(
+            e.target instanceof HTMLInputElement ||
+            e.target instanceof HTMLTextAreaElement ||
+            e.target instanceof HTMLSelectElement
+          )
         )
           editor.deleteSelection();
       }}
@@ -50,11 +54,7 @@ export function EditorScreen({
       </div>
       <DiagramCanvas editor={editor} state={state} />
       <div className="side">
-        <PropertiesPanel
-          node={state.selectedNode}
-          fields={state.fields}
-          onUpdate={(id, patch) => editor.updateNode(id, patch)}
-        />
+        <PropertiesPanel state={state} editor={editor} />
         <MetaForm meta={state.meta} onUpdate={(patch) => editor.updateMeta(patch)} />
       </div>
     </div>

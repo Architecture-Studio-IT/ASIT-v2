@@ -34,6 +34,12 @@ Ce fichier est lu par tout agent (Claude Code, autres) travaillant dans ce dép�
 ## Workflow ticket OBLIGATOIRE
 Dépôt : `Architecture-Studio-IT/ASIT-v2`. Project : « ASIT Orga », n°1 (organisation `Architecture-Studio-IT`).
 
+0. **Avant chaque ticket, y compris dans un worktree Blame**, exécuter `git fetch origin dev` puis
+   `git rev-list --left-right --count dev...origin/dev`. Exiger `0 0` : un pull peut réussir avec des commits locaux en avance.
+   Si `dev` est seulement en retard, dans son worktree propre (`git worktree list`), faire `git merge --ff-only origin/dev`
+   puis revérifier. En cas d'avance, de divergence, de changements à préserver ou d'échec du contrôle, s'arrêter et signaler
+   l'écart sans reset, fusion forcée ni push. Vérifier aussi la base d'une branche de ticket précréée (`git rev-parse HEAD origin/dev`
+   doit donner deux empreintes identiques pour un ticket neuf).
 1. **Trouver le ticket** avant toute tâche : `gh issue list -R Architecture-Studio-IT/ASIT-v2 --state all --search "<mots-clés>"`.
 2. **S'il n'existe pas** — y compris quand un humain demande une tâche directement — le créer AVANT de commencer,
    avec le modèle user story (`.github/ISSUE_TEMPLATE/user_story.yml`) ou tâche (`task.yml`), un label `type:*`,
@@ -67,11 +73,18 @@ Dépôt : `Architecture-Studio-IT/ASIT-v2`. Project : « ASIT Orga », n°1 (org
    | Champs date | Start date `PVTF_lADOD8sV3c4BQjEuzg-opHQ`, Target date `PVTF_lADOD8sV3c4BQjEuzg-opHU`, Estimate `PVTF_lADOD8sV3c4BQjEuzg-opHM` |
 
    (Si besoin de les revérifier : `gh project field-list 1 --owner Architecture-Studio-IT --format json`.)
-5. **Branche** : `<type>/<n°issue>-<slug>` (ex. `feat/42-export-pdf`), à partir de `main` à jour.
+5. **Branche** : `<type>/<n°issue>-<slug>` (ex. `feat/42-export-pdf`), à partir de `origin/dev` vérifiée à l'étape 0.
 6. **PR** : modèle `.github/pull_request_template.md`, corps contenant `Closes #<n°>`. Merge **squash** par
    l'agent lui-même une fois les checks verts. Jamais de force-push sur `main`, jamais de réécriture
    d'historique partagé.
 7. Le titre de la PR est un Conventional Commit en anglais.
+8. **Avant de terminer un ticket ou d'ouvrir la PR** (DEC-0053), `dev` a pu avancer pendant le travail : lancer
+   `pnpm sync:check` (échoue si la branche ne contient pas `origin/dev`). En cas d'échec, fusionner `origin/dev` dans
+   la branche (`git merge origin/dev`, jamais de rebase d'une branche poussée), résoudre les conflits, renuméroter ses
+   propres `DEC-NNNN` après celles arrivées sur `dev`, puis chercher les **conflits sémantiques** que git ne voit pas :
+   code ou tests venus de `dev` qui utilisent un texte, un bouton ou une signature que le ticket a modifiés
+   (`git diff --name-only HEAD...origin/dev` puis recherche des identifiants changés). Relancer ensuite `pnpm check`
+   et les e2e, puis revenir à `pnpm sync:check`.
 
 ## Tests
 - Chaque ticket livre **ses propres tests** (unitaires, intégration, e2e selon la section « Tests attendus »).

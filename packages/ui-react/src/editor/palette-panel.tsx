@@ -1,13 +1,22 @@
 import type { EditorSnapshot } from '@asit/presenters';
 import { messages } from '../i18n/messages.fr';
 import { SymbolIcon } from './node-card';
+import { ZoneIcon, type Zone } from './zone-node';
+export const zoneKinds = {
+  network: ['site', 'subnet', 'dmz', 'cloud'],
+  functional: ['domain'],
+} as const;
 export const dragType = 'application/x-asit-node';
 type Palette = EditorSnapshot['palette'];
 export function PalettePanel({
   palette,
   onAdd,
+  kinds,
+  onZone,
 }: {
   palette: Palette;
+  kinds: readonly Zone['kind'][];
+  onZone: (kind: Zone['kind']) => void;
   onAdd: (type: Palette[number]) => void;
 }) {
   return (
@@ -34,6 +43,23 @@ export function PalettePanel({
                 </g>
               ))}
             </svg>
+          </button>
+        ))}
+      </div>
+      <h3>{messages.zones}</h3>
+      <div className="zone-tools">
+        {kinds.map((kind) => (
+          <button
+            key={kind}
+            draggable
+            onDragStart={(e) => {
+              e.dataTransfer.effectAllowed = 'copy';
+              e.dataTransfer.setData(dragType, kind);
+            }}
+            onClick={() => onZone(kind)}
+          >
+            <ZoneIcon kind={kind} />
+            {messages.kinds[kind]}
           </button>
         ))}
       </div>
