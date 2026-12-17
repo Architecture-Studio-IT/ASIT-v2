@@ -462,3 +462,12 @@ Ce fichier est la mémoire des décisions du projet. Il est lu par tous les agen
 - Décision : le MVP garde React 19 + Vite et la règle d'or (view-models headless dans `presenters`, textes français dans `ui-react`, jetons dans `design-tokens`), et abandonne pour l'instant shadcn/ui, Tailwind et React Router : feuilles CSS simples dans `ui-react` alimentées par des variables CSS issues de `design-tokens` ; la navigation entre l'écran des projets et l'éditeur est un état du view-model de l'application (`AppViewModel`), pas des URL. React Flow (`@xyflow/react`) et elkjs restent le choix du canevas (DEC-0013). Ajouter une dépendance reste soumis à `catalog:` (DEC-0027).
 - Alternatives écartées : garder shadcn/ui seul pour les boutons et champs (CLI et copie de composants, peu de gain) ; Tailwind seul (configuration Vite et jetons à ré-exprimer).
 - Conséquences : accessibilité clavier et contraste à tenir à la main (contrôle axe de l'e2e) ; Tailwind/shadcn/Router pourront être adoptés plus tard par une nouvelle DEC sans toucher aux view-models.
+
+## DEC-0050 — Centre des nœuds et limites des zones
+- Date : 2026-12-17
+- Statut : Active
+- Ticket : MVP-005
+- Contexte : le modèle ne fixe pas de dimensions aux nœuds. Deux zones peuvent avoir des rectangles identiques.
+- Décision : `position` désigne le centre absolu du nœud. Les bords sont inclus. Le parent est le plus petit rectangle contenant toute la zone et de surface strictement supérieure.
+- Alternatives écartées : déduire le centre des dimensions du rendu ; rattacher deux rectangles identiques l'un à l'autre.
+- Conséquences : le rendu doit respecter cet ancrage. Les zones de même surface restent dans l'ordre du schéma sans créer de cycle.
