@@ -40,3 +40,6 @@ npm-debug.log*
 
 # Dossier local de l'outil Blame (jamais commité)
 .blame/
+
+# Lanceurs corepack créés par l'aperçu Blame quand « $$COREPACK_HOME » devient le PID du shell (DEC-0057)
+*COREPACK_HOME/
