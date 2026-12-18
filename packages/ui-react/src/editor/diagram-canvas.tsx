@@ -38,6 +38,8 @@ const grid = 16;
 const width = 12 * grid;
 const height = 4 * grid;
 const fitViewOptions = { maxZoom: 1 };
+// Assez bas pour cadrer un schéma disposé de gauche à droite (l'exemple réseau fait ~3 300 px de large).
+const minZoom = 0.1;
 // DEC-0050 : le modèle stocke le centre, React Flow déplace le coin supérieur gauche.
 const centerOf = ({ x, y }: XYPosition) => ({ x: x + width / 2, y: y + height / 2 });
 type Props = { editor: EditorViewModel; state: EditorSnapshot };
@@ -189,6 +191,7 @@ function Workspace({ editor, state }: Props) {
           edgeTypes={edgeTypes}
           fitView={fitOnOpen}
           fitViewOptions={fitViewOptions}
+          minZoom={minZoom}
           elevateNodesOnSelect={false}
           onConnect={({ source, target }) => {
             const added = editor.connect(source, target);

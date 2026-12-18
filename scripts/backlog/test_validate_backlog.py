@@ -97,9 +97,10 @@ class ValidBacklog(unittest.TestCase):
         self.assertEqual(validate(data), [])
 
     def test_real_backlog_size_is_within_mvp_bounds(self):
+        # Plafond relevé de 15 à 20 par DEC-0056 (stories de suite ajoutées après la démo).
         data = load_text(REAL_BACKLOG.read_text(encoding="utf-8"))
         self.assertGreaterEqual(len(data["stories"]), 10)
-        self.assertLessEqual(len(data["stories"]), 15)
+        self.assertLessEqual(len(data["stories"]), 20)
 
     def test_main_returns_zero_and_prints_summary(self):
         out = io.StringIO()
