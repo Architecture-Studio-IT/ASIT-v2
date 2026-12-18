@@ -1,0 +1,109 @@
+import { _electron as electron, expect, test, type ElectronApplication } from '@playwright/test';
+import { mkdtemp, readdir, readFile, rm } from 'node:fs/promises';
+import { createRequire } from 'node:module';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { AppShellPage } from '../pages/app-shell.page';
+import { ProjectsPage } from '../pages/projects.page';
+
+const require = createRequire(import.meta.url);
+const electronPath = require('electron') as string;
+const mainEntry = fileURLToPath(new URL('../../apps/desktop/out/main/index.js', import.meta.url));
+const PNG_SIGNATURE = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
+
+interface DesktopDirs {
+  readonly root: string;
+  readonly userData: string;
+  readonly downloads: string;
+}
+
+let dirs: DesktopDirs;
+
+test.beforeEach(async () => {
+  const root = await mkdtemp(join(tmpdir(), 'asit-desktop-'));
+  dirs = { root, userData: join(root, 'user-data'), downloads: join(root, 'downloads') };
+});
+
+test.afterEach(async () => {
+  await rm(dirs.root, { recursive: true, force: true });
+});
+
+/** Lance l'application empaquetée sur un profil et un dossier d'export isolés. */
+const launch = (): Promise<ElectronApplication> =>
+  electron.launch({
+    executablePath: electronPath,
+    args: [mainEntry],
+    env: {
+      ...process.env,
+      ASIT_HIDE_WINDOW: '1',
+      ASIT_USER_DATA_DIR: dirs.userData,
+      ASIT_DOWNLOAD_DIR: dirs.downloads,
+    },
+  });
+
+/** Attend qu'un fichier de l'extension donnée soit entièrement écrit dans le dossier d'export. */
+const exportedFile = async (extension: string): Promise<Buffer> => {
+  let name: string | undefined;
+  await expect
+    .poll(async () => {
+      const files = await readdir(dirs.downloads).catch(() => []);
+      name = files.find((file) => file.endsWith(extension));
+      return name;
+    })
+    .toBeDefined();
+  const path = join(dirs.downloads, name ?? '');
+  await expect.poll(async () => (await readFile(path)).length).toBeGreaterThan(0);
+  return readFile(path);
+};
+
+test('un projet créé dans la fenêtre est toujours listé après redémarrage', async () => {
+  const first = await launch();
+  try {
+    const page = await first.firstWindow();
+    await expect(new AppShellPage(page).platform('Application de bureau')).toBeVisible();
+    await page.getByLabel('Nom').fill('Agence de Lyon');
+    await page.getByLabel('Auteur').fill('L. Bernard');
+    await page.getByRole('button', { name: 'Créer le projet' }).click();
+    await page.getByRole('button', { name: 'Retour aux projets' }).click();
+    await expect(new ProjectsPage(page).project('Agence de Lyon')).toBeVisible();
+  } finally {
+    await first.close();
+  }
+
+  const second = await launch();
+  try {
+    const page = await second.firstWindow();
+    const shell = new AppShellPage(page);
+    await expect(shell.main).toHaveAttribute('data-screen', 'projects');
+    await expect(new ProjectsPage(page).project('Agence de Lyon')).toBeVisible();
+
+    // L'isolation du renderer est conservée.
+    const globals = await page.evaluate(() => ({
+      require: typeof (globalThis as { require?: unknown }).require,
+      process: typeof (globalThis as { process?: unknown }).process,
+    }));
+    expect(globals).toEqual({ require: 'undefined', process: 'undefined' });
+  } finally {
+    await second.close();
+  }
+});
+
+test('les exports SVG et PNG du projet d’exemple sont écrits dans le dossier imposé', async () => {
+  const app = await launch();
+  try {
+    const page = await app.firstWindow();
+    await new ProjectsPage(page).loadSample();
+
+    await page.getByRole('button', { name: 'Exporter en SVG' }).click();
+    const svg = (await exportedFile('.svg')).toString('utf8');
+    expect(svg).toContain('<svg');
+
+    await page.getByRole('button', { name: 'Exporter en PNG' }).click();
+    const png = await exportedFile('.png');
+    expect([...png.subarray(0, 8)]).toEqual(PNG_SIGNATURE);
+    await expect(page.getByRole('alert')).toHaveCount(0);
+  } finally {
+    await app.close();
+  }
+});

@@ -1,6 +1,6 @@
 import { isAbsolute, join, relative } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { resolveAppFile } from './app-protocol';
+import { APP_CONTENT_SECURITY_POLICY, resolveAppFile } from './app-protocol';
 
 const root = join(process.cwd(), 'renderer-root');
 
@@ -33,5 +33,21 @@ describe('resolveAppFile', () => {
   it('refuse un hôte ou un schéma inconnu', () => {
     expect(resolveAppFile('app://autre/index.html', root)).toBeNull();
     expect(resolveAppFile('https://asit/index.html', root)).toBeNull();
+  });
+});
+
+describe('APP_CONTENT_SECURITY_POLICY', () => {
+  const directive = (name: string) =>
+    APP_CONTENT_SECURITY_POLICY.split(';')
+      .map((part) => part.trim())
+      .find((part) => part.startsWith(`${name} `));
+
+  it('autorise les images blob: (rastérisation PNG de l’export)', () => {
+    expect(directive('img-src')).toBe("img-src 'self' data: blob:");
+  });
+
+  it('ne charge que les scripts de l’application', () => {
+    expect(directive('default-src')).toBe("default-src 'self'");
+    expect(directive('script-src')).toBe("script-src 'self'");
   });
 });
