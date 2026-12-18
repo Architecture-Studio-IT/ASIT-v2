@@ -17,6 +17,8 @@ const fullProject = (): Project => ({
         ip: '10.0.0.1',
         model: 'R740',
         notes: 'principal',
+        sourceAnchor: { side: 'right', offset: 0.25 },
+        targetAnchor: { side: 'left', offset: 1 },
       },
       { id: 'sw', type: 'switch', label: 'SW', position: { x: 0, y: 0 } },
     ],
@@ -136,6 +138,26 @@ describe('serializeProject / parseProject', () => {
       (p) => ({
         ...p,
         network: { ...p.network, nodes: [{ ...p.network.nodes[0], position: { x: '1', y: 0 } }] },
+      }),
+    ],
+    [
+      'un côté d’ancrage inconnu',
+      (p) => ({
+        ...p,
+        network: {
+          ...p.network,
+          nodes: [{ ...p.network.nodes[0], sourceAnchor: { side: 'middle', offset: 0.5 } }],
+        },
+      }),
+    ],
+    [
+      'un décalage d’ancrage hors de [0, 1]',
+      (p) => ({
+        ...p,
+        network: {
+          ...p.network,
+          nodes: [{ ...p.network.nodes[0], targetAnchor: { side: 'top', offset: 1.5 } }],
+        },
       }),
     ],
     [

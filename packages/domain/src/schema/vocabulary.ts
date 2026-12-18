@@ -41,6 +41,10 @@ export type LinkDirection = (typeof LINK_DIRECTIONS)[number];
 export const LINK_STYLES = ['solid', 'dashed', 'thick'] as const;
 export type LinkStyle = (typeof LINK_STYLES)[number];
 
+/** Côté d'un nœud où se place un point de connexion. */
+export const ANCHOR_SIDES = ['top', 'right', 'bottom', 'left'] as const;
+export type AnchorSide = (typeof ANCHOR_SIDES)[number];
+
 export const nodeTypesOf = (view: DiagramView): readonly NodeType[] =>
   view === 'network' ? NETWORK_NODE_TYPES : FUNCTIONAL_NODE_TYPES;
 
