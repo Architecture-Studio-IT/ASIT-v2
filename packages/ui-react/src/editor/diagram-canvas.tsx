@@ -57,8 +57,14 @@ function CardNode({ id, data: { node } }: NodeProps<Card>) {
   const source = node.sourceAnchor ?? defaultAnchors.source;
   const target = node.targetAnchor ?? defaultAnchors.target;
   const placement = `${source.side}:${source.offset}|${target.side}:${target.offset}`;
+  const measured = useRef(placement);
   // React Flow ne remesure les points de connexion qu'à la demande : les liens suivent ainsi le point déplacé.
-  useEffect(() => updateNodeInternals(id), [id, placement, updateNodeInternals]);
+  // Jamais au montage : une mesure carte par carte déclencherait le cadrage d'ouverture sur la seule première carte.
+  useEffect(() => {
+    if (measured.current === placement) return;
+    measured.current = placement;
+    updateNodeInternals(id);
+  }, [id, placement, updateNodeInternals]);
   return (
     <>
       <AnchorHandle type="target" anchor={target} />
