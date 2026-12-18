@@ -13,7 +13,7 @@ import {
   type NodeProps,
   type XYPosition,
 } from '@xyflow/react';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { messages } from '../i18n/messages.fr';
 import { NodeCard, type DiagramNode } from './node-card';
 import { PalettePanel, dragType, zoneKinds } from './palette-panel';
@@ -50,11 +50,18 @@ export function DiagramCanvas(props: Props) {
 }
 function Workspace({ editor, state }: Props) {
   const canvas = useRef<HTMLElement>(null);
-  const { screenToFlowPosition } = useReactFlow();
+  const { screenToFlowPosition, fitView } = useReactFlow();
   const [drag, setDrag] = useState<FlowNode>();
   const [resize, setResize] = useState<{ id: string; rect: Zone['rect'] }>();
   // Un projet rouvert (dont l'exemple) est cadré à l'ouverture ; un schéma vide garde la vue par défaut.
   const [fitOnOpen] = useState(() => state.nodes.length + state.zones.length > 0);
+  // Après une disposition automatique (MVP-016), React Flow recadre une fois les nouvelles positions appliquées.
+  const fitRequest = useRef(state.fitRequest);
+  useEffect(() => {
+    if (state.fitRequest === fitRequest.current) return;
+    fitRequest.current = state.fitRequest;
+    void fitView(fitViewOptions);
+  }, [state.fitRequest, fitView]);
   const zones: FlowZone[] = state.zones.map((zone) => {
     const rect = resize?.id === zone.id ? resize.rect : zone.rect;
     return {
