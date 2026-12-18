@@ -3,18 +3,28 @@ import {
   Background,
   Controls,
   Handle,
-  Position,
   MarkerType,
   MiniMap,
   ReactFlow,
   ReactFlowProvider,
+  getSmoothStepPath,
   useReactFlow,
+  useUpdateNodeInternals,
+  type ConnectionLineComponentProps,
+  type InternalNode,
   type Node,
   type NodeProps,
   type XYPosition,
 } from '@xyflow/react';
 import { useEffect, useRef, useState } from 'react';
 import { messages } from '../i18n/messages.fr';
+import {
+  anchorNear,
+  anchorPoint,
+  defaultAnchors,
+  handlePositions,
+  type NodeAnchor,
+} from './anchor-geometry';
 import { NodeCard, type DiagramNode } from './node-card';
 import { PalettePanel, dragType, zoneKinds } from './palette-panel';
 import { LinkEdge, type FlowLink } from './link-edge';
@@ -22,21 +32,86 @@ import { ZoneNode, type FlowZone, type Zone } from './zone-node';
 
 type Card = Node<{ node: DiagramNode }, 'card'>;
 type FlowNode = Card | FlowZone;
-const nodeTypes = {
-  zone: ZoneNode,
-  card: ({ data }: NodeProps<Card>) => (
-    <>
-      <Handle type="target" position={Position.Top} />
-      <NodeCard node={data.node} />
-      <Handle type="source" position={Position.Bottom} />
-    </>
-  ),
-};
-const edgeTypes = { link: LinkEdge };
-const arrow = { type: MarkerType.ArrowClosed, color: '#415875', width: 8, height: 8 };
 const grid = 16;
 const width = 12 * grid;
 const height = 4 * grid;
+const size = { width, height };
+// Relâché à moins de cette distance de son nœud, un point de connexion est déplacé au lieu de créer un lien.
+const anchorMargin = 24;
+
+function AnchorHandle({ type, anchor }: { type: 'source' | 'target'; anchor: NodeAnchor }) {
+  const along = `${anchor.offset * 100}%`;
+  const horizontal = anchor.side === 'top' || anchor.side === 'bottom';
+  return (
+    <Handle
+      type={type}
+      position={handlePositions[anchor.side]}
+      style={horizontal ? { left: along } : { top: along }}
+      title={messages.anchorHint}
+    />
+  );
+}
+
+function CardNode({ id, data: { node } }: NodeProps<Card>) {
+  const updateNodeInternals = useUpdateNodeInternals();
+  const source = node.sourceAnchor ?? defaultAnchors.source;
+  const target = node.targetAnchor ?? defaultAnchors.target;
+  const placement = `${source.side}:${source.offset}|${target.side}:${target.offset}`;
+  const measured = useRef(placement);
+  // React Flow ne remesure les points de connexion qu'à la demande : les liens suivent ainsi le point déplacé.
+  // Jamais au montage : une mesure carte par carte déclencherait le cadrage d'ouverture sur la seule première carte.
+  useEffect(() => {
+    if (measured.current === placement) return;
+    measured.current = placement;
+    updateNodeInternals(id);
+  }, [id, placement, updateNodeInternals]);
+  return (
+    <>
+      <AnchorHandle type="target" anchor={target} />
+      <NodeCard node={node} />
+      <AnchorHandle type="source" anchor={source} />
+    </>
+  );
+}
+
+/** Ancrage visé sur le contour de `node` pour un point du canevas, s'il est assez proche. */
+function anchorOn(node: InternalNode, { x, y }: XYPosition) {
+  const origin = node.internals.positionAbsolute;
+  return anchorNear({ x: x - origin.x, y: y - origin.y }, size, anchorMargin, grid);
+}
+
+/** Près de son nœud, montre où le point de connexion sera posé ; ailleurs, le lien en cours. */
+function ConnectionLine({
+  fromNode,
+  fromX,
+  fromY,
+  fromPosition,
+  toX,
+  toY,
+  toPosition,
+}: ConnectionLineComponentProps<FlowNode>) {
+  const anchor = fromNode.type === 'card' ? anchorOn(fromNode, { x: toX, y: toY }) : undefined;
+  if (anchor) {
+    const origin = fromNode.internals.positionAbsolute;
+    const point = anchorPoint(anchor, size);
+    return (
+      <circle className="anchor-ghost" cx={origin.x + point.x} cy={origin.y + point.y} r={6} />
+    );
+  }
+  const [path] = getSmoothStepPath({
+    sourceX: fromX,
+    sourceY: fromY,
+    sourcePosition: fromPosition,
+    targetX: toX,
+    targetY: toY,
+    targetPosition: toPosition,
+  });
+  return <path className="react-flow__connection-path" d={path} fill="none" />;
+}
+
+const nodeTypes = { zone: ZoneNode, card: CardNode };
+const edgeTypes = { link: LinkEdge };
+const arrow = { type: MarkerType.ArrowClosed, color: '#415875', width: 8, height: 8 };
 const fitViewOptions = { maxZoom: 1 };
 // Assez bas pour cadrer un schéma disposé de gauche à droite (l'exemple réseau fait ~3 300 px de large).
 const minZoom = 0.1;
@@ -196,6 +271,17 @@ function Workspace({ editor, state }: Props) {
           onConnect={({ source, target }) => {
             const added = editor.connect(source, target);
             if (added.ok) editor.select([added.value]);
+          }}
+          isValidConnection={({ source, target }) => source !== target}
+          connectionLineComponent={ConnectionLine}
+          onConnectEnd={(event, { fromNode, fromHandle, toNode }) => {
+            if (!fromNode || !fromHandle || fromNode.type !== 'card') return;
+            if (toNode && toNode.id !== fromNode.id) return;
+            const pointer = 'changedTouches' in event ? event.changedTouches[0] : event;
+            if (!pointer) return;
+            const drop = screenToFlowPosition({ x: pointer.clientX, y: pointer.clientY });
+            const anchor = anchorOn(fromNode, drop);
+            if (anchor) editor.moveAnchor(fromNode.id, fromHandle.type, anchor);
           }}
           onEdgesChange={(changes) => {
             for (const change of changes)

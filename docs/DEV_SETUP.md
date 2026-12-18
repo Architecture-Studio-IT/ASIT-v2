@@ -1,10 +1,40 @@
-# Environnement de développement (Windows)
+# Environnement de développement
 
-Tout fonctionne sous Windows 11 (PowerShell ou git-bash) **sans Docker**. Les versions ci-dessous sont épinglées
+**Docker est optionnel** : il permet de lancer le web sous Linux et Windows sans installer Node.js ni pnpm sur l'hôte.
+Le développement natif fonctionne notamment sous Windows 11 (PowerShell ou git-bash). Les versions ci-dessous sont épinglées
 (`.node-version`, `packageManager` du `package.json` racine, `pnpm-lock.yaml`) : ne les changez que par une décision
 du journal (`docs/decisions/JOURNAL.md`).
 
-## Prérequis
+## Lancer le web avec Docker
+
+Installez Docker Engine avec le plugin Docker Compose sous Linux, ou démarrez Docker Desktop en mode conteneurs Linux
+sous Windows. Depuis la racine du dépôt, lancez la même commande dans Bash ou PowerShell :
+
+```console
+docker compose up --build
+```
+
+Ouvrez <http://localhost:3080>. Le web fonctionne seul et garde ses données dans le navigateur. Les chemins profonds
+sont servis par nginx avec un repli vers `index.html`. Si le port est occupé, copiez `.env.example` en `.env` et changez
+`WEB_PORT` (par exemple `WEB_PORT=3081`), puis utilisez ce port dans le navigateur. Sous Windows, Hyper-V/WinNAT
+réserve des plages de ports (visibles avec `netsh interface ipv4 show excludedportrange protocol=tcp`) : choisissez un
+port hors de ces plages.
+
+Pour lancer le web **avec l'API** :
+
+```console
+docker compose --profile api up --build
+```
+
+Vérifiez <http://localhost:3080/api/v1/health> : la réponse JSON doit indiquer `"database": "up"`. nginx transmet
+les requêtes `/api/` avec leur chemin d'origine au service API, dont le port n'est pas publié. Compose configure
+l'écoute de l'API sur `0.0.0.0:3000` dans le conteneur et conserve la base PGlite dans le volume nommé `api-data`.
+`DATABASE_URL` (PostgreSQL serveur) n'est pas pris en charge. Electron est exclu des images.
+
+Pour arrêter et retirer les conteneurs sans effacer le volume : `docker compose --profile api down`.
+Si pnpm est déjà installé, `pnpm docker:up` démarre le web seul et `pnpm docker:down` arrête les deux services.
+
+## Prérequis du développement natif
 
 | Outil | Version | Installation |
 |---|---|---|

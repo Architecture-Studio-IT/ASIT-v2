@@ -112,6 +112,34 @@ describe('EditorViewModel', () => {
     expect(vm.getProject().network.nodes[0]?.label).not.toBe('X');
   });
 
+  it('déplace un point de connexion sur le contour du nœud, en une étape annulable', () => {
+    const vm = editor();
+    vm.addNode('server', position);
+    vm.markSaved();
+    vm.moveAnchor('n-1', 'source', { side: 'right', offset: 0.25 });
+    expect(vm.getSnapshot()).toMatchObject({
+      nodes: [{ sourceAnchor: { side: 'right', offset: 0.25 } }],
+      dirty: true,
+    });
+    expect(vm.getSnapshot().nodes[0]?.targetAnchor).toBeUndefined();
+    vm.undo();
+    expect(vm.getSnapshot().nodes[0]?.sourceAnchor).toBeUndefined();
+    expect(vm.getSnapshot().dirty).toBe(false);
+  });
+
+  it('borne le décalage du point entre 0 et 1 et ignore un nœud absent ou un point inchangé', () => {
+    const vm = editor();
+    vm.addNode('server', position);
+    vm.moveAnchor('n-1', 'target', { side: 'left', offset: 1.4 });
+    expect(vm.getSnapshot().nodes[0]?.targetAnchor).toEqual({ side: 'left', offset: 1 });
+    vm.moveAnchor('n-1', 'target', { side: 'left', offset: -2 });
+    expect(vm.getSnapshot().nodes[0]?.targetAnchor).toEqual({ side: 'left', offset: 0 });
+    const before = vm.getSnapshot();
+    vm.moveAnchor('n-1', 'target', { side: 'left', offset: 0 });
+    vm.moveAnchor('absent', 'target', { side: 'top', offset: 0.5 });
+    expect(vm.getSnapshot()).toBe(before);
+  });
+
   it('retrouve le point sauvegardé même entre deux déplacements', () => {
     const vm = editor();
     vm.addNode('server', position);

@@ -534,3 +534,21 @@ Ce fichier est la mémoire des décisions du projet. Il est lu par tous les agen
 - Décision : le dossier est supprimé du dépôt et `*COREPACK_HOME/` est ajouté au `.gitignore` racine, pour qu'un nouveau lancement de l'aperçu ne puisse plus le faire commiter.
 - Alternatives écartées : le garder (artefact machine sans usage, liens cassés hors du conteneur) ; l'ignorer seulement dans `apps/web` (les services `api` et `desktop` lancent la même commande depuis leur propre dossier) ; corriger la commande de l'aperçu (fichier généré par Blame dans `.blame/`, hors dépôt).
 - Conséquences : le dossier peut réapparaître localement à chaque démarrage de l'aperçu ; il est ignoré par git et peut être effacé sans risque.
+
+## DEC-0058 — Docker Compose optionnel pour le web local
+- Date : 2026-12-18
+- Statut : Active
+- Ticket : US-023
+- Contexte : lancer le web avec la même commande sous Linux et Windows, sans Node.js ni pnpm sur l'hôte, tout en respectant l'usage local de DEC-0042.
+- Décision : Compose publie le web statique sur la boucle locale et propose l'API PGlite dans un profil optionnel. nginx résout le service API à la demande pour que le web démarre même quand ce service est absent.
+- Alternatives écartées : publier directement le port API ou exiger que l'API démarre avec nginx ; le web n'en dépend pas.
+- Conséquences : aucun changement au développement natif ni au déploiement ; seul le conteneur API utilise le volume PGlite.
+
+## DEC-0059 — Points de connexion déplaçables sur le contour des cartes
+- Date : 2026-12-18
+- Statut : Active
+- Ticket : US-026
+- Contexte : chaque carte n'avait qu'un point d'arrivée fixe en haut et un point de départ fixe en bas ; l'utilisateur veut faire glisser ces points autour de la carte et que les liens s'y raccrochent.
+- Décision : `DiagramNode` reçoit deux champs facultatifs `sourceAnchor` et `targetAnchor` (`{ side: 'top' | 'right' | 'bottom' | 'left'; offset: 0..1 }`), absents par défaut (milieu du bas et milieu du haut) : les projets existants restent lisibles sans changer `schemaVersion`. `EditorViewModel.moveAnchor(id, 'source' | 'target', anchor)` les modifie en une étape annulable. Dans le canevas, on attrape le point comme pour créer un lien : relâché sur une autre carte, il crée le lien ; relâché sur sa propre carte ou à moins de 24 px, il est déplacé sur le côté le plus proche, calé sur la grille de 16 px et écarté des coins. Pendant le glisser, un point fantôme montre où il sera posé. `useUpdateNodeInternals` fait remesurer les points pour que les liens suivent.
+- Alternatives écartées : liens « flottants » rattachés automatiquement au côté le plus proche (l'utilisateur veut choisir le point) ; position du point seulement à l'écran (perdue au rechargement) ; une poignée de déplacement séparée du point (deux cibles minuscules au même endroit) ; un point par lien (modèle et interface plus lourds).
+- Conséquences : l'export SVG/PNG continue de tracer les liens de centre à centre, sans tenir compte des points. Les cartes gardent un seul point de départ et un seul point d'arrivée.

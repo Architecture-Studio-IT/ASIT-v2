@@ -4,6 +4,8 @@ export const messages = {
   undo: 'Annuler',
   redo: 'Refaire',
   back: 'Retour aux projets',
+  anchorHint:
+    'Glisser le long de la carte pour déplacer le point, vers une autre carte pour la relier',
   projects: {
     list: 'Mes projets',
     empty: 'Aucun projet',
