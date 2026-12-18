@@ -9,7 +9,7 @@ Ce fichier est lu par tout agent (Claude Code, autres) travaillant dans ce dép�
 > certificat, fournisseur d'email, SaaS, télémétrie tierce), déploiement réel, comptes utilisateurs ou authentification,
 > signature de code, mises à jour automatiques, collaboration temps réel, catalogue ou prix, infrastructure non demandée
 > (Docker de production, broker, cache…). En cas de doute entre deux solutions : la plus simple à démontrer.
-> Backlog actuel : `docs/backlog/BACKLOG_MVP.yaml` (15 stories `MVP-xxx`, détail dans `docs/backlog/stories/`).
+> Backlog actuel : `docs/backlog/BACKLOG_MVP.yaml` (16 stories `MVP-xxx`, détail dans `docs/backlog/stories/`).
 > L'ancien backlog bêta est archivé dans `docs/backlog/archive-beta/` : ne pas s'en servir.
 
 ## Projet ASIT

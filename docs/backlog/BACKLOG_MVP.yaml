@@ -207,3 +207,13 @@ stories:
     milestone: M2
     areas: [desktop]
     detail: docs/backlog/stories/MVP-015.md
+  - key: MVP-016
+    epic: EP05
+    title: "Recadrer la vue après la disposition automatique"
+    type: story
+    depends_on: [MVP-014]
+    priority: P2
+    size: XS
+    milestone: M2
+    areas: [frontend]
+    detail: docs/backlog/stories/MVP-016.md

@@ -13,7 +13,7 @@ import {
   type NodeProps,
   type XYPosition,
 } from '@xyflow/react';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { messages } from '../i18n/messages.fr';
 import { NodeCard, type DiagramNode } from './node-card';
 import { PalettePanel, dragType, zoneKinds } from './palette-panel';
@@ -38,6 +38,8 @@ const grid = 16;
 const width = 12 * grid;
 const height = 4 * grid;
 const fitViewOptions = { maxZoom: 1 };
+// Assez bas pour cadrer un schéma disposé de gauche à droite (l'exemple réseau fait ~3 300 px de large).
+const minZoom = 0.1;
 // DEC-0050 : le modèle stocke le centre, React Flow déplace le coin supérieur gauche.
 const centerOf = ({ x, y }: XYPosition) => ({ x: x + width / 2, y: y + height / 2 });
 type Props = { editor: EditorViewModel; state: EditorSnapshot };
@@ -50,11 +52,18 @@ export function DiagramCanvas(props: Props) {
 }
 function Workspace({ editor, state }: Props) {
   const canvas = useRef<HTMLElement>(null);
-  const { screenToFlowPosition } = useReactFlow();
+  const { screenToFlowPosition, fitView } = useReactFlow();
   const [drag, setDrag] = useState<FlowNode>();
   const [resize, setResize] = useState<{ id: string; rect: Zone['rect'] }>();
   // Un projet rouvert (dont l'exemple) est cadré à l'ouverture ; un schéma vide garde la vue par défaut.
   const [fitOnOpen] = useState(() => state.nodes.length + state.zones.length > 0);
+  // Après une disposition automatique (MVP-016), React Flow recadre une fois les nouvelles positions appliquées.
+  const fitRequest = useRef(state.fitRequest);
+  useEffect(() => {
+    if (state.fitRequest === fitRequest.current) return;
+    fitRequest.current = state.fitRequest;
+    void fitView(fitViewOptions);
+  }, [state.fitRequest, fitView]);
   const zones: FlowZone[] = state.zones.map((zone) => {
     const rect = resize?.id === zone.id ? resize.rect : zone.rect;
     return {
@@ -182,6 +191,7 @@ function Workspace({ editor, state }: Props) {
           edgeTypes={edgeTypes}
           fitView={fitOnOpen}
           fitViewOptions={fitViewOptions}
+          minZoom={minZoom}
           elevateNodesOnSelect={false}
           onConnect={({ source, target }) => {
             const added = editor.connect(source, target);

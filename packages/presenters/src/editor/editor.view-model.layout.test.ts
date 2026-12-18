@@ -140,4 +140,64 @@ describe('EditorViewModel : disposition automatique', () => {
     vm.setActiveView('network');
     expect(geometry(vm)).toEqual(spreadLayout(ids));
   });
+
+  describe('demande de recadrage (fitRequest)', () => {
+    it('démarre à zéro', () => {
+      expect(setup().vm.getSnapshot().fitRequest).toBe(0);
+    });
+
+    it('augmente à chaque disposition appliquée à la vue affichée', async () => {
+      const { vm, engine, ids } = setup();
+      engine.result = ok(spreadLayout(ids));
+      await vm.autoLayout();
+      expect(vm.getSnapshot().fitRequest).toBe(1);
+
+      vm.undo();
+      await vm.autoLayout();
+      expect(vm.getSnapshot().fitRequest).toBe(2);
+    });
+
+    it('ne change pas quand le moteur échoue', async () => {
+      const { vm, engine } = setup();
+      engine.result = err('LAYOUT_FAILED');
+      await vm.autoLayout();
+      expect(vm.getSnapshot().fitRequest).toBe(0);
+    });
+
+    it('ne change pas quand une disposition ne déplace rien', async () => {
+      const { vm, engine, ids } = setup();
+      engine.result = ok(spreadLayout(ids));
+      await vm.autoLayout();
+      await vm.autoLayout();
+      expect(vm.getSnapshot().fitRequest).toBe(1);
+    });
+
+    it('ne change pas quand la disposition s’applique à une vue qui n’est plus affichée', async () => {
+      const { vm, engine, ids } = setup();
+      engine.result = ok(spreadLayout(ids));
+      const release = engine.hold();
+      const running = vm.autoLayout();
+      vm.setActiveView('functional');
+      release();
+      await running;
+      expect(vm.getSnapshot().fitRequest).toBe(0);
+
+      vm.setActiveView('network');
+      expect(vm.getSnapshot().fitRequest).toBe(0);
+    });
+
+    it('ne change pas avec les autres commandes : déplacement, ajout, annulation, rétablissement', async () => {
+      const { vm, engine, ids } = setup();
+      engine.result = ok(spreadLayout(ids));
+      await vm.autoLayout();
+
+      vm.moveNode(ids[0] ?? '', { x: 900, y: 900 });
+      vm.addNode('router', { x: 40, y: 40 });
+      vm.addZone('site', { x: 0, y: 0, width: 2000, height: 2000 });
+      vm.undo();
+      vm.redo();
+      vm.setActiveView('functional');
+      expect(vm.getSnapshot().fitRequest).toBe(1);
+    });
+  });
 });

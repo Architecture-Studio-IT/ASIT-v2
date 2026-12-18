@@ -44,6 +44,11 @@ export interface EditorSnapshot extends Pick<Diagram, 'nodes' | 'links' | 'zones
   readonly exportedFileName?: string | undefined;
   /** Disposition automatique : `error` quand le moteur a échoué (le schéma n'a pas été modifié). */
   readonly layoutStatus: LayoutStatus;
+  /**
+   * Demande de recadrage : augmente quand une disposition automatique modifie la vue affichée.
+   * L'UI recadre la vue sur le schéma à chaque changement de valeur.
+   */
+  readonly fitRequest: number;
   readonly activeView: DiagramView;
   readonly selection: readonly string[];
   readonly palette: readonly NodeType[];
@@ -144,6 +149,7 @@ function snapshot(
   save: SaveState,
   exportState: ExportState,
   layoutStatus: LayoutStatus,
+  fitRequest: number,
   activeView: DiagramView,
   selection: readonly string[],
 ): EditorSnapshot {
@@ -161,6 +167,7 @@ function snapshot(
     exportError: exportState.exportError,
     exportedFileName: exportState.exportedFileName,
     layoutStatus,
+    fitRequest,
     selectedNode,
     fields: selectedNode ? fieldsByType[selectedNode.type] : [],
     activeView,
@@ -199,6 +206,7 @@ export class EditorViewModel extends ViewModel<EditorSnapshot> {
   #save: SaveState;
   #export: ExportState = IDLE_EXPORT;
   #layoutStatus: LayoutStatus = 'idle';
+  #fitRequest = 0;
   #saveQueue: Promise<void> = Promise.resolve();
   #cancelScheduledSave: (() => void) | undefined;
 
@@ -219,7 +227,7 @@ export class EditorViewModel extends ViewModel<EditorSnapshot> {
   }) {
     const history = new EditorHistory(project);
     const save = { saved: project, saving: false, failed: false };
-    super(snapshot(history, save, IDLE_EXPORT, 'idle', 'network', []));
+    super(snapshot(history, save, IDLE_EXPORT, 'idle', 0, 'network', []));
     this.#ids = ids;
     this.#history = history;
     this.#saveProject = saveProject;
@@ -507,6 +515,8 @@ export class EditorViewModel extends ViewModel<EditorSnapshot> {
     this.#layoutStatus = 'idle';
     this.#history.commit({ ...project, [view]: diagram });
     const { activeView, selection } = this.getSnapshot();
+    // Une disposition terminée après un changement de vue ne recadre pas la vue affichée.
+    if (view === activeView) this.#fitRequest += 1;
     this.#changed(activeView, selection);
   }
 
@@ -534,6 +544,7 @@ export class EditorViewModel extends ViewModel<EditorSnapshot> {
       this.#save,
       this.#export,
       this.#layoutStatus,
+      this.#fitRequest,
       activeView,
       selection,
     );

@@ -14,24 +14,28 @@ export class EditorPage {
   readonly canvas: Locator;
   readonly properties: Locator;
   readonly networkNodes: Locator;
+  readonly zones: Locator;
   readonly saveStatus: Locator;
   readonly labelField: Locator;
   readonly hostedOnField: Locator;
   readonly backButton: Locator;
   readonly autoLayoutButton: Locator;
   readonly undoButton: Locator;
+  readonly zoomInButton: Locator;
 
   constructor(readonly page: Page) {
     this.palette = page.getByRole('region', { name: 'Palette' });
     this.canvas = page.getByRole('region', { name: 'Canevas' });
     this.properties = page.getByRole('region', { name: 'Propriétés' });
     this.networkNodes = this.canvas.locator('.react-flow__node-card');
+    this.zones = this.canvas.locator('.react-flow__node-zone');
     this.saveStatus = page.getByRole('status');
     this.labelField = page.getByLabel('Libellé');
     this.hostedOnField = page.getByLabel('Hébergée sur');
     this.backButton = page.getByRole('button', { name: 'Retour aux projets' });
     this.autoLayoutButton = page.getByRole('button', { name: 'Disposer automatiquement' });
     this.undoButton = page.getByRole('button', { name: 'Annuler', exact: true });
+    this.zoomInButton = page.getByRole('button', { name: 'Zoom avant' });
   }
 
   node(label: string): Locator {
@@ -59,6 +63,38 @@ export class EditorPage {
       ),
     );
     return Object.fromEntries(entries.map(([label, position]) => [label ?? '', position]));
+  }
+
+  /** Facteur de zoom du canevas (1 = 100 %). */
+  async zoom(): Promise<number> {
+    return this.canvas.locator('.react-flow__viewport').evaluate((element) => {
+      return new DOMMatrixReadOnly(getComputedStyle(element).transform).a;
+    });
+  }
+
+  /** Nœuds et zones dont la boîte à l'écran déborde de la région « Canevas ». */
+  async elementsOutsideCanvas(): Promise<string[]> {
+    const canvas = await this.canvas.boundingBox();
+    if (!canvas) throw new Error('Canevas non affiché');
+    const boxes = await this.canvas
+      .locator('.react-flow__node-card, .react-flow__node-zone')
+      .evaluateAll((elements) =>
+        elements.map((element, index) => {
+          const { left, top, right, bottom } = element.getBoundingClientRect();
+          const name = element.getAttribute('aria-label') ?? `${element.className} #${index}`;
+          return { name, left, top, right, bottom };
+        }),
+      );
+    // Tolérance d'un pixel pour les arrondis du zoom.
+    return boxes
+      .filter(
+        (box) =>
+          box.left < canvas.x - 1 ||
+          box.top < canvas.y - 1 ||
+          box.right > canvas.x + canvas.width + 1 ||
+          box.bottom > canvas.y + canvas.height + 1,
+      )
+      .map((box) => box.name);
   }
 
   /** Ajoute un élément depuis la palette puis le renomme (il est sélectionné à l'ajout). */
