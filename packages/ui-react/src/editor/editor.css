@@ -282,6 +282,14 @@
 .canvas .react-flow__handle.connectingto {
   background: var(--color-accent);
 }
+.canvas .react-flow__handle {
+  cursor: grab;
+}
+.anchor-ghost {
+  fill: var(--color-accent);
+  stroke: white;
+  stroke-width: 2;
+}
 .canvas .react-flow__edge-path {
   stroke: #415875;
 }

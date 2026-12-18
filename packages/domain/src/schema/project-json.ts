@@ -1,7 +1,8 @@
 import { err, ok, type Result } from '../result';
-import type { Diagram, DiagramLink, DiagramNode, Point, Rect, Zone } from './diagram';
+import type { Diagram, DiagramLink, DiagramNode, NodeAnchor, Point, Rect, Zone } from './diagram';
 import { CURRENT_SCHEMA_VERSION, type Hosting, type Project, type ProjectMeta } from './project';
 import {
+  ANCHOR_SIDES,
   LINK_DIRECTIONS,
   LINK_STYLES,
   NODE_TYPES,
@@ -70,14 +71,21 @@ const parseRect = (raw: unknown): Rect | null => {
   return { x, y, width, height };
 };
 
+const isAnchor = (value: unknown): value is NodeAnchor => {
+  if (!isObject(value)) return false;
+  const { side, offset } = value;
+  return isOneOf(ANCHOR_SIDES)(side) && isFiniteNumber(offset) && offset >= 0 && offset <= 1;
+};
+
 const parseNode = (raw: unknown): DiagramNode | null => {
   if (!isObject(raw)) return null;
   const { id, type, label } = raw;
   const position = parsePoint(raw['position']);
   const details = optionalFields(raw, ['ip', 'model', 'technology', 'notes'], isString);
+  const anchors = optionalFields(raw, ['sourceAnchor', 'targetAnchor'], isAnchor);
   if (!isString(id) || !isOneOf(NODE_TYPES)(type) || !isString(label)) return null;
-  if (position === null || details === null) return null;
-  return { id, type, label, position, ...details };
+  if (position === null || details === null || anchors === null) return null;
+  return { id, type, label, position, ...details, ...anchors };
 };
 
 const parseLink = (raw: unknown): DiagramLink | null => {

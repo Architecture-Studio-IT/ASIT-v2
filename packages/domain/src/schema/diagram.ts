@@ -1,4 +1,11 @@
-import type { DiagramView, LinkDirection, LinkStyle, NodeType, ZoneKind } from './vocabulary';
+import type {
+  AnchorSide,
+  DiagramView,
+  LinkDirection,
+  LinkStyle,
+  NodeType,
+  ZoneKind,
+} from './vocabulary';
 
 export interface Point {
   readonly x: number;
@@ -12,6 +19,14 @@ export interface Rect {
   readonly height: number;
 }
 
+/** Point de connexion sur le contour d'un nœud : `offset` va de 0 (début du côté) à 1 (fin). */
+export interface NodeAnchor {
+  readonly side: AnchorSide;
+  readonly offset: number;
+}
+
+export type AnchorEnd = 'source' | 'target';
+
 /** Nœud en coordonnées absolues : sa zone se déduit de la géométrie, elle n'est pas stockée. */
 export interface DiagramNode {
   readonly id: string;
@@ -22,6 +37,10 @@ export interface DiagramNode {
   readonly model?: string;
   readonly technology?: string;
   readonly notes?: string;
+  /** Départ des liens ; absent : milieu du bas. */
+  readonly sourceAnchor?: NodeAnchor;
+  /** Arrivée des liens ; absent : milieu du haut. */
+  readonly targetAnchor?: NodeAnchor;
 }
 
 export interface DiagramLink {

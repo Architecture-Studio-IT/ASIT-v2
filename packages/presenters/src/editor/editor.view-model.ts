@@ -12,10 +12,12 @@ import {
   nodeTypesOf,
   ok,
   zoneKindsOf,
+  type AnchorEnd,
   type Diagram,
   type DiagramLink,
   type DiagramNode,
   type DiagramView,
+  type NodeAnchor,
   type NodeType,
   type Point,
   type Project,
@@ -288,6 +290,20 @@ export class EditorViewModel extends ViewModel<EditorSnapshot> {
     }
     if (node.position.x === position.x && node.position.y === position.y) return;
     this.#commit({ nodes: nodes.with(index, { ...node, position: { ...position } }) }, id);
+  }
+
+  /** Place le point de départ (`source`) ou d'arrivée (`target`) des liens sur le contour du nœud. */
+  moveAnchor(id: string, end: AnchorEnd, { side, offset }: NodeAnchor): void {
+    this.#history.endMove();
+    const { nodes } = this.getSnapshot();
+    const index = nodes.findIndex((item) => item.id === id);
+    const node = nodes[index];
+    if (!node) return;
+    const anchor = { side, offset: Math.min(1, Math.max(0, offset)) };
+    const key = end === 'source' ? 'sourceAnchor' : 'targetAnchor';
+    const current = node[key];
+    if (current?.side === anchor.side && current.offset === anchor.offset) return;
+    this.#commit({ nodes: nodes.with(index, { ...node, [key]: anchor }) });
   }
 
   updateNode(id: string, patch: NodePatch): void {

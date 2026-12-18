@@ -2,9 +2,11 @@ export { err, ok, type Result } from './result';
 export { buildNorvaneSample, type SampleProjectInput } from './sample/norvane-sample';
 export {
   createEmptyDiagram,
+  type AnchorEnd,
   type Diagram,
   type DiagramLink,
   type DiagramNode,
+  type NodeAnchor,
   type Point,
   type Rect,
   type Zone,
@@ -26,6 +28,7 @@ export {
   type ProjectErrorCode,
 } from './schema/validate-project';
 export {
+  ANCHOR_SIDES,
   DIAGRAM_VIEWS,
   FUNCTIONAL_NODE_TYPES,
   FUNCTIONAL_ZONE_KINDS,
@@ -37,6 +40,7 @@ export {
   ZONE_KINDS,
   nodeTypesOf,
   zoneKindsOf,
+  type AnchorSide,
   type DiagramView,
   type FunctionalNodeType,
   type LinkDirection,
