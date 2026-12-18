@@ -534,3 +534,12 @@ Ce fichier est la mémoire des décisions du projet. Il est lu par tous les agen
 - Décision : le dossier est supprimé du dépôt et `*COREPACK_HOME/` est ajouté au `.gitignore` racine, pour qu'un nouveau lancement de l'aperçu ne puisse plus le faire commiter.
 - Alternatives écartées : le garder (artefact machine sans usage, liens cassés hors du conteneur) ; l'ignorer seulement dans `apps/web` (les services `api` et `desktop` lancent la même commande depuis leur propre dossier) ; corriger la commande de l'aperçu (fichier généré par Blame dans `.blame/`, hors dépôt).
 - Conséquences : le dossier peut réapparaître localement à chaque démarrage de l'aperçu ; il est ignoré par git et peut être effacé sans risque.
+
+## DEC-0058 — Docker Compose optionnel pour le web local
+- Date : 2026-12-18
+- Statut : Active
+- Ticket : US-023
+- Contexte : lancer le web avec la même commande sous Linux et Windows, sans Node.js ni pnpm sur l'hôte, tout en respectant l'usage local de DEC-0042.
+- Décision : Compose publie le web statique sur la boucle locale et propose l'API PGlite dans un profil optionnel. nginx résout le service API à la demande pour que le web démarre même quand ce service est absent.
+- Alternatives écartées : publier directement le port API ou exiger que l'API démarre avec nginx ; le web n'en dépend pas.
+- Conséquences : aucun changement au développement natif ni au déploiement ; seul le conteneur API utilise le volume PGlite.

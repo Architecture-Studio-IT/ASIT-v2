@@ -13,6 +13,8 @@
     "dev:web": "turbo run dev --filter=@asit/web",
     "dev:api": "turbo run dev --filter=@asit/api",
     "dev:desktop": "turbo run dev --filter=@asit/desktop",
+    "docker:up": "docker compose up --build",
+    "docker:down": "docker compose --profile api down",
     "build": "turbo run build",
     "package:desktop": "pnpm --filter @asit/desktop run package",
     "test": "turbo run test",
