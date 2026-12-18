@@ -50,6 +50,22 @@ ne se commite.
 | `pnpm build` | Compile `apps/api` (`dist/`), `apps/web` (`dist/`) et `apps/desktop` (`out/`) |
 | `pnpm package:desktop` | Installeur Windows NSIS non signé dans `apps/desktop/release/` |
 
+### Application de bureau (`pnpm dev:desktop`)
+
+`pnpm dev:desktop` ouvre une fenêtre Electron avec le même éditeur que le web, sans API : l'écran des projets
+affiche « Application de bureau ». Les projets sont enregistrés dans le `localStorage` de l'origine `app://asit`
+(schéma privilégié `standard`/`secure`), dans le profil Electron (`%APPDATA%\@asit\desktop`) : ils survivent au
+redémarrage. Les exports SVG et PNG ouvrent la boîte « Enregistrer sous » (dossier Téléchargements proposé). Le
+renderer reste isolé (`contextIsolation`, `sandbox`) : `require` et `process` y sont indéfinis.
+
+Variables réservées aux tests e2e (lues par le processus principal) :
+
+| Variable | Effet |
+|---|---|
+| `ASIT_HIDE_WINDOW=1` | Fenêtre cachée (runner CI sans bureau) |
+| `ASIT_USER_DATA_DIR` | Profil Electron isolé (donc `localStorage` isolé) |
+| `ASIT_DOWNLOAD_DIR` | Exports écrits directement dans ce dossier, sans boîte de dialogue |
+
 ## Tests et qualité
 
 | Commande | Effet |
@@ -58,7 +74,7 @@ ne se commite.
 | `pnpm test` / `test:unit` / `test:int` | Vitest : tout / `*.test.ts` seuls / `*.int.test.ts` seuls |
 | `pnpm test:coverage` | Idem avec couverture ; seuils bloquants : `domain` 90 %, `application` 85 %, `presenters` 80 % |
 | `pnpm test:e2e:web` | Playwright (Chromium + axe) sur `apps/web` ; **requiert `pnpm build`** |
-| `pnpm test:e2e:desktop` | Playwright `_electron` : la fenêtre démarre et affiche la coquille ; **requiert `pnpm build`** |
+| `pnpm test:e2e:desktop` | Playwright `_electron` : coquille, persistance après redémarrage, exports SVG/PNG ; **requiert `pnpm build`** |
 | `pnpm test:e2e` | Les deux e2e à la suite |
 | `pnpm lint` | ESLint (règles typées) + `lint:arch` |
 | `pnpm lint:arch` | dependency-cruiser : règles de dépendances de l'architecture (`.dependency-cruiser.cjs`) |

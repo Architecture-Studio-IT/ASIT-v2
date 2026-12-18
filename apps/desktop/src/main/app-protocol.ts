@@ -5,6 +5,13 @@ export const APP_HOST = 'asit';
 export const APP_ORIGIN = `${APP_SCHEME}://${APP_HOST}`;
 
 /**
+ * CSP du renderer empaqueté. `blob:` en `img-src` : l'export PNG charge le SVG généré dans une `Image`
+ * depuis une URL de Blob avant de le rastériser.
+ */
+export const APP_CONTENT_SECURITY_POLICY =
+  "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:";
+
+/**
  * Convertit une URL `app://asit/<chemin>` en chemin de fichier sous `rendererRoot`.
  * Renvoie null si l'hôte est inconnu ou si le chemin sort du dossier du renderer (traversée).
  */
