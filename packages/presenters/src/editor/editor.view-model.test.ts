@@ -8,6 +8,7 @@ import { SaveProjectUseCase } from '@asit/application';
 import { describe, expect, it, vi } from 'vitest';
 import {
   fakeExportDiagram,
+  FakeLayoutEngine,
   FixedClock,
   InMemoryProjectRepository,
   ManualScheduler,
@@ -25,6 +26,7 @@ const editor = (project = empty) =>
       new FixedClock(new Date(0)),
     ),
     exportDiagram: fakeExportDiagram(),
+    layoutEngine: new FakeLayoutEngine(),
     scheduler: new ManualScheduler(),
   });
 const position = { x: 10, y: 20 };

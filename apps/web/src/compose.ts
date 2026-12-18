@@ -1,4 +1,4 @@
-import { KeyValueProjectRepository } from '@asit/client-infra';
+import { ElkLayoutEngine, KeyValueProjectRepository } from '@asit/client-infra';
 import { SvgProjectRenderer } from '@asit/exporters';
 import { BrowserFileSaver, BrowserPngRasterizer, WebKeyValueStore } from '@asit/platform-web';
 import { AppViewModel, type Scheduler } from '@asit/presenters';
@@ -24,6 +24,7 @@ export const composeApp = (storage: Pick<Storage, 'getItem' | 'setItem'>): AppVi
     svgRenderer: new SvgProjectRenderer(),
     pngRasterizer: new BrowserPngRasterizer(),
     fileSaver: new BrowserFileSaver(),
+    layoutEngine: new ElkLayoutEngine(),
   });
   void app.projects.load();
   return app;

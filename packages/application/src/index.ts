@@ -3,6 +3,8 @@ export type {
   FileSaver,
   IdGenerator,
   KeyValueStore,
+  LayoutEngine,
+  LayoutResult,
   PngRasterizer,
   ProjectRepository,
   ProjectSummary,

@@ -4,12 +4,14 @@ import {
   type FileSaver,
   type IdGenerator,
   type KeyValueStore,
+  type LayoutEngine,
+  type LayoutResult,
   type PngRasterizer,
   type ProjectRepository,
   type ProjectSummary,
   type SvgRenderer,
 } from '@asit/application';
-import { err, ok, type DiagramView, type Project, type Result } from '@asit/domain';
+import { err, ok, type Diagram, type DiagramView, type Project, type Result } from '@asit/domain';
 
 export class InMemoryKeyValueStore implements KeyValueStore {
   readonly data = new Map<string, string>();
@@ -149,15 +151,38 @@ export class InMemoryFileSaver implements FileSaver {
   }
 }
 
-/** Ports d'export factices, à étaler dans les dépendances de `AppViewModel`. */
-export const fakeExportPorts = () => ({
+/**
+ * Moteur de disposition factice : renvoie `result` (par défaut une disposition vide), schémas reçus mémorisés.
+ * `hold()` retient la prochaine réponse jusqu'à l'appel de la fonction rendue.
+ */
+export class FakeLayoutEngine implements LayoutEngine {
+  readonly calls: Diagram[] = [];
+  result: Result<LayoutResult, 'LAYOUT_FAILED'> = ok({ positions: {}, zoneRects: {} });
+  #gate: Promise<void> = Promise.resolve();
+
+  hold(): () => void {
+    let release = () => {};
+    this.#gate = new Promise((resolve) => (release = resolve));
+    return release;
+  }
+
+  async layout(diagram: Diagram): Promise<Result<LayoutResult, 'LAYOUT_FAILED'>> {
+    this.calls.push(diagram);
+    await this.#gate;
+    return this.result;
+  }
+}
+
+/** Ports factices de l'éditeur (export, disposition), à étaler dans les dépendances de `AppViewModel`. */
+export const fakeEditorPorts = () => ({
   svgRenderer: new FakeSvgRenderer(),
   pngRasterizer: new FakePngRasterizer(),
   fileSaver: new InMemoryFileSaver(),
+  layoutEngine: new FakeLayoutEngine(),
 });
 
 /** Cas d'usage d'export branché sur des ports factices, pour les tests qui ne l'observent pas. */
 export const fakeExportDiagram = (): ExportDiagramUseCase => {
-  const { svgRenderer, pngRasterizer, fileSaver } = fakeExportPorts();
+  const { svgRenderer, pngRasterizer, fileSaver } = fakeEditorPorts();
   return new ExportDiagramUseCase(svgRenderer, pngRasterizer, fileSaver);
 };

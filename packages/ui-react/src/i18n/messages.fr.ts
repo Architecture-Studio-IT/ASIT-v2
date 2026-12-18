@@ -48,6 +48,10 @@ export const messages = {
       SAVE_FAILED: 'Le fichier exporté n’a pas pu être enregistré.',
     },
   },
+  layout: {
+    run: 'Disposer automatiquement',
+    failed: 'La disposition automatique a échoué : le schéma n’a pas été modifié.',
+  },
   palette: 'Palette',
   canvas: 'Canevas',
   properties: 'Propriétés',
