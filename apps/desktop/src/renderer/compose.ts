@@ -1,4 +1,4 @@
-import { KeyValueProjectRepository } from '@asit/client-infra';
+import { ElkLayoutEngine, KeyValueProjectRepository } from '@asit/client-infra';
 import type { AsitDesktopBridge } from '@asit/contracts';
 import { SvgProjectRenderer } from '@asit/exporters';
 import { DesktopKeyValueStore, getDesktopBridge } from '@asit/platform-desktop';
@@ -30,6 +30,7 @@ export const composeApp = (scope: {
     svgRenderer: new SvgProjectRenderer(),
     pngRasterizer: new BrowserPngRasterizer(),
     fileSaver: new BrowserFileSaver(),
+    layoutEngine: new ElkLayoutEngine(),
   });
   void app.projects.load();
   return app;

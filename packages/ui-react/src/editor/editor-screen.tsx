@@ -53,6 +53,21 @@ export function EditorScreen({
           </svg>
           {messages.redo}
         </button>
+        <button
+          disabled={state.layoutStatus === 'running'}
+          aria-busy={state.layoutStatus === 'running'}
+          onClick={() => void editor.autoLayout()}
+        >
+          <svg aria-hidden="true" viewBox="0 0 24 24">
+            <path d="M3 9H9V15H3ZM15 3H21V9H15ZM15 15H21V21H15ZM9 12H12M12 6V18M12 6H15M12 18H15" />
+          </svg>
+          {messages.layout.run}
+        </button>
+        {state.layoutStatus === 'error' && (
+          <p className="layout-status" role="alert">
+            {messages.layout.failed}
+          </p>
+        )}
         <ExportMenu state={state} onExport={(format) => void editor.exportActiveView(format)} />
       </div>
       {/* Un canevas par vue : chaque schéma garde son propre cadrage à l'ouverture. */}

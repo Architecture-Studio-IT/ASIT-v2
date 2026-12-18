@@ -3,6 +3,7 @@ import { createEmptyProject } from '@asit/domain';
 import { describe, expect, it } from 'vitest';
 import {
   fakeExportDiagram,
+  FakeLayoutEngine,
   FixedClock,
   InMemoryProjectRepository,
   ManualScheduler,
@@ -25,6 +26,7 @@ function setup() {
     ids: new SequentialIds('n'),
     saveProject: new SaveProjectUseCase(repository, clock),
     exportDiagram: fakeExportDiagram(),
+    layoutEngine: new FakeLayoutEngine(),
     scheduler,
   });
   return { vm, repository, scheduler };

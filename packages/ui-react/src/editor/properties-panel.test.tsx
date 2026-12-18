@@ -1,7 +1,7 @@
 import { AppViewModel, type EditorViewModel } from '@asit/presenters';
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, expect, it } from 'vitest';
-import { fakeExportPorts, InMemoryProjectRepository, ManualScheduler } from '../../../test-kit/src';
+import { fakeEditorPorts, InMemoryProjectRepository, ManualScheduler } from '../../../test-kit/src';
 import { PropertiesPanel } from './properties-panel';
 afterEach(cleanup);
 const at = { x: 0, y: 0 };
@@ -14,7 +14,7 @@ async function openEditor(): Promise<EditorViewModel> {
     clock: { now: () => new Date(0) },
     repository: new InMemoryProjectRepository(),
     scheduler: new ManualScheduler(),
-    ...fakeExportPorts(),
+    ...fakeEditorPorts(),
   });
   await app.projects.create({ name: 'Test', author: '' });
   const editor = app.getSnapshot().editor;

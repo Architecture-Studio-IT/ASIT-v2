@@ -19,6 +19,7 @@ export {
   EditorViewModel,
   type EditorSnapshot,
   type ExportStatus,
+  type LayoutStatus,
   type MetaPatch,
   type NodePatch,
   type LinkPatch,

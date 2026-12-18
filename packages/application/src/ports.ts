@@ -1,4 +1,4 @@
-import type { DiagramView, Project, Result } from '@asit/domain';
+import type { Diagram, DiagramView, Point, Project, Rect, Result } from '@asit/domain';
 
 export interface ProjectSummary {
   readonly id: string;
@@ -46,4 +46,15 @@ export interface FileSaver {
     mimeType: string,
     data: string | Uint8Array,
   ): Promise<Result<void, 'SAVE_FAILED'>>;
+}
+
+/** Nouvelle géométrie d'un schéma : centre de chaque nœud et rectangle de chaque zone, par identifiant. */
+export interface LayoutResult {
+  readonly positions: Readonly<Record<string, Point>>;
+  readonly zoneRects: Readonly<Record<string, Rect>>;
+}
+
+/** Calcule une disposition lisible d'un schéma, à la demande ; chaque nœud reste dans sa zone. */
+export interface LayoutEngine {
+  layout(diagram: Diagram): Promise<Result<LayoutResult, 'LAYOUT_FAILED'>>;
 }

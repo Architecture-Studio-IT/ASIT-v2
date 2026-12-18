@@ -9,6 +9,7 @@ import {
   type Clock,
   type FileSaver,
   type IdGenerator,
+  type LayoutEngine,
   type PngRasterizer,
   type ProjectRepository,
   type SvgRenderer,
@@ -39,6 +40,8 @@ export interface AppDependencies {
   readonly svgRenderer: SvgRenderer;
   readonly pngRasterizer: PngRasterizer;
   readonly fileSaver: FileSaver;
+  /** Disposition automatique du schéma, à la demande de l'éditeur. */
+  readonly layoutEngine: LayoutEngine;
 }
 
 /** Coquille de l'application : quel écran est affiché (codes uniquement, jamais de texte). */
@@ -75,6 +78,7 @@ export class AppViewModel extends ViewModel<AppSnapshot> {
       ids: this.deps.ids,
       saveProject: this.#saveProject,
       exportDiagram: this.#exportDiagram,
+      layoutEngine: this.deps.layoutEngine,
       scheduler: this.deps.scheduler,
     });
     this.setState({ platform: current.platform, screen: 'editor', projectId: project.id, editor });

@@ -2,6 +2,7 @@ import { ExportDiagramUseCase, SaveProjectUseCase } from '@asit/application';
 import { createEmptyProject, err } from '@asit/domain';
 import { describe, expect, it } from 'vitest';
 import {
+  FakeLayoutEngine,
   FakePngRasterizer,
   FakeSvgRenderer,
   FixedClock,
@@ -30,6 +31,7 @@ function setup() {
       new FixedClock(new Date(0)),
     ),
     exportDiagram: new ExportDiagramUseCase(renderer, rasterizer, saver),
+    layoutEngine: new FakeLayoutEngine(),
     scheduler: new ManualScheduler(),
   });
   return { vm, renderer, rasterizer, saver };

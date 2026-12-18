@@ -3,6 +3,8 @@ import type {
   ExportErrorCode,
   ExportFormat,
   IdGenerator,
+  LayoutEngine,
+  LayoutResult,
   SaveProjectUseCase,
 } from '@asit/application';
 import {
@@ -30,6 +32,7 @@ import { withZoneParents, zonesContaining } from './zone-geometry';
 
 export type SaveStatus = 'saved' | 'saving' | 'unsaved' | 'error';
 export type ExportStatus = 'idle' | 'exporting' | 'done' | 'error';
+export type LayoutStatus = 'idle' | 'running' | 'error';
 
 export interface EditorSnapshot extends Pick<Diagram, 'nodes' | 'links' | 'zones'> {
   readonly meta: ProjectMeta;
@@ -39,6 +42,8 @@ export interface EditorSnapshot extends Pick<Diagram, 'nodes' | 'links' | 'zones
   readonly exportError?: ExportErrorCode | undefined;
   /** Nom du dernier fichier exporté quand `exportStatus` vaut `done`. */
   readonly exportedFileName?: string | undefined;
+  /** Disposition automatique : `error` quand le moteur a échoué (le schéma n'a pas été modifié). */
+  readonly layoutStatus: LayoutStatus;
   readonly activeView: DiagramView;
   readonly selection: readonly string[];
   readonly palette: readonly NodeType[];
@@ -97,6 +102,27 @@ function existingIds({ nodes, links, zones }: Elements, ids: readonly string[]):
   return [...new Set(ids)].filter((id) => available.has(id));
 }
 
+const RECT_KEYS = ['x', 'y', 'width', 'height'] as const;
+
+/** Applique une disposition au schéma ; le même schéma est rendu quand rien ne bouge. */
+function withLayout(diagram: Diagram, { positions, zoneRects }: LayoutResult): Diagram {
+  let changed = false;
+  const nodes = diagram.nodes.map((node) => {
+    const position = positions[node.id];
+    if (!position || (position.x === node.position.x && position.y === node.position.y))
+      return node;
+    changed = true;
+    return { ...node, position: { x: position.x, y: position.y } };
+  });
+  const zones = diagram.zones.map((zone) => {
+    const rect = zoneRects[zone.id];
+    if (!rect || RECT_KEYS.every((key) => rect[key] === zone.rect[key])) return zone;
+    changed = true;
+    return { ...zone, rect: { x: rect.x, y: rect.y, width: rect.width, height: rect.height } };
+  });
+  return changed ? { ...diagram, nodes, zones: withZoneParents(zones) } : diagram;
+}
+
 const fieldsByType = {
   server: ['ip', 'model'],
   switch: ['ip', 'model'],
@@ -117,6 +143,7 @@ function snapshot(
   history: EditorHistory,
   save: SaveState,
   exportState: ExportState,
+  layoutStatus: LayoutStatus,
   activeView: DiagramView,
   selection: readonly string[],
 ): EditorSnapshot {
@@ -133,6 +160,7 @@ function snapshot(
     exportStatus: exportState.exportStatus,
     exportError: exportState.exportError,
     exportedFileName: exportState.exportedFileName,
+    layoutStatus,
     selectedNode,
     fields: selectedNode ? fieldsByType[selectedNode.type] : [],
     activeView,
@@ -166,9 +194,11 @@ export class EditorViewModel extends ViewModel<EditorSnapshot> {
   readonly #history: EditorHistory;
   readonly #saveProject: SaveProjectUseCase;
   readonly #exportDiagram: ExportDiagramUseCase;
+  readonly #layoutEngine: LayoutEngine;
   readonly #scheduler: Scheduler;
   #save: SaveState;
   #export: ExportState = IDLE_EXPORT;
+  #layoutStatus: LayoutStatus = 'idle';
   #saveQueue: Promise<void> = Promise.resolve();
   #cancelScheduledSave: (() => void) | undefined;
 
@@ -177,21 +207,24 @@ export class EditorViewModel extends ViewModel<EditorSnapshot> {
     ids,
     saveProject,
     exportDiagram,
+    layoutEngine,
     scheduler,
   }: {
     project: Project;
     ids: IdGenerator;
     saveProject: SaveProjectUseCase;
     exportDiagram: ExportDiagramUseCase;
+    layoutEngine: LayoutEngine;
     scheduler: Scheduler;
   }) {
     const history = new EditorHistory(project);
     const save = { saved: project, saving: false, failed: false };
-    super(snapshot(history, save, IDLE_EXPORT, 'network', []));
+    super(snapshot(history, save, IDLE_EXPORT, 'idle', 'network', []));
     this.#ids = ids;
     this.#history = history;
     this.#saveProject = saveProject;
     this.#exportDiagram = exportDiagram;
+    this.#layoutEngine = layoutEngine;
     this.#scheduler = scheduler;
     this.#save = save;
   }
@@ -203,7 +236,7 @@ export class EditorViewModel extends ViewModel<EditorSnapshot> {
   setActiveView(view: DiagramView): void {
     this.#history.endMove();
     if (view === this.getSnapshot().activeView) return;
-    this.setState(snapshot(this.#history, this.#save, this.#export, view, []));
+    this.setState(this.#snapshot(view, []));
   }
 
   updateMeta(patch: MetaPatch): void {
@@ -372,7 +405,7 @@ export class EditorViewModel extends ViewModel<EditorSnapshot> {
     this.#history.endMove();
     const state = this.getSnapshot();
     const selection = existingIds(state, ids);
-    this.setState(snapshot(this.#history, this.#save, this.#export, state.activeView, selection));
+    this.setState(this.#snapshot(state.activeView, selection));
   }
 
   deleteSelection(): void {
@@ -450,21 +483,65 @@ export class EditorViewModel extends ViewModel<EditorSnapshot> {
     );
   }
 
+  /**
+   * Dispose la vue active avec le moteur de disposition, en une seule étape annulable.
+   * Une disposition déjà en cours rend cet appel sans effet ; un échec laisse le schéma intact.
+   */
+  async autoLayout(): Promise<void> {
+    this.#history.endMove();
+    if (this.#layoutStatus === 'running') return;
+    const view = this.getSnapshot().activeView;
+    this.#setLayoutStatus('running');
+    const result = await this.#layoutEngine.layout(this.getProject()[view]);
+    if (!result.ok) {
+      this.#setLayoutStatus('error');
+      return;
+    }
+    // La vue disposée est celle de la demande, même si l'utilisateur en a changé entre-temps.
+    const project = this.getProject();
+    const diagram = withLayout(project[view], result.value);
+    if (diagram === project[view]) {
+      this.#setLayoutStatus('idle');
+      return;
+    }
+    this.#layoutStatus = 'idle';
+    this.#history.commit({ ...project, [view]: diagram });
+    const { activeView, selection } = this.getSnapshot();
+    this.#changed(activeView, selection);
+  }
+
   #setSave(save: SaveState): void {
     this.#save = save;
     const { activeView, selection } = this.getSnapshot();
-    this.setState(snapshot(this.#history, save, this.#export, activeView, selection));
+    this.setState(this.#snapshot(activeView, selection));
   }
 
   #setExport(exportState: ExportState): void {
     this.#export = exportState;
     const { activeView, selection } = this.getSnapshot();
-    this.setState(snapshot(this.#history, this.#save, exportState, activeView, selection));
+    this.setState(this.#snapshot(activeView, selection));
+  }
+
+  #setLayoutStatus(layoutStatus: LayoutStatus): void {
+    this.#layoutStatus = layoutStatus;
+    const { activeView, selection } = this.getSnapshot();
+    this.setState(this.#snapshot(activeView, selection));
+  }
+
+  #snapshot(activeView: DiagramView, selection: readonly string[]): EditorSnapshot {
+    return snapshot(
+      this.#history,
+      this.#save,
+      this.#export,
+      this.#layoutStatus,
+      activeView,
+      selection,
+    );
   }
 
   /** Publie un changement validé du projet et planifie son enregistrement automatique. */
   #changed(activeView: DiagramView, selection: readonly string[]): void {
-    this.setState(snapshot(this.#history, this.#save, this.#export, activeView, selection));
+    this.setState(this.#snapshot(activeView, selection));
     this.#cancelScheduledSave?.();
     this.#cancelScheduledSave = this.#scheduler.schedule(() => {
       this.#cancelScheduledSave = undefined;

@@ -2,7 +2,7 @@ import { AppViewModel } from '@asit/presenters';
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
-  fakeExportPorts,
+  fakeEditorPorts,
   FixedClock,
   InMemoryProjectRepository,
   ManualScheduler,
@@ -30,7 +30,7 @@ async function setup(names: readonly string[] = [], corrupted: readonly string[]
     clock: new FixedClock(new Date('2026-12-17T10:00:00Z')),
     repository,
     scheduler: new ManualScheduler(),
-    ...fakeExportPorts(),
+    ...fakeEditorPorts(),
   });
   for (const name of names) {
     await app.projects.create({ name, author: '' });

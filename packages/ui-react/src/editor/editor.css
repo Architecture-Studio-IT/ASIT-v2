@@ -88,6 +88,12 @@
   color: #8a1c1c;
   font-weight: 600;
 }
+.editor .layout-status {
+  margin: 0;
+  font-size: 13px;
+  color: #8a1c1c;
+  font-weight: 600;
+}
 .palette,
 .side {
   overflow: auto;

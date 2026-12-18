@@ -1,7 +1,7 @@
 import { createEmptyProject } from '@asit/domain';
 import { describe, expect, it } from 'vitest';
 import {
-  fakeExportPorts,
+  fakeEditorPorts,
   FixedClock,
   InMemoryProjectRepository,
   ManualScheduler,
@@ -14,7 +14,7 @@ const deps = () => ({
   clock: new FixedClock(new Date('2026-12-17T10:00:00Z')),
   repository: new InMemoryProjectRepository(),
   scheduler: new ManualScheduler(),
-  ...fakeExportPorts(),
+  ...fakeEditorPorts(),
 });
 const project = (id: string) =>
   createEmptyProject({ id, name: id, author: '', date: '2026-12-17' });
