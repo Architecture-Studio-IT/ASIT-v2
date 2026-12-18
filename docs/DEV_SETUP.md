@@ -14,9 +14,11 @@ sous Windows. Depuis la racine du dépôt, lancez la même commande dans Bash ou
 docker compose up --build
 ```
 
-Ouvrez <http://localhost:8080>. Le web fonctionne seul et garde ses données dans le navigateur. Les chemins profonds
+Ouvrez <http://localhost:3080>. Le web fonctionne seul et garde ses données dans le navigateur. Les chemins profonds
 sont servis par nginx avec un repli vers `index.html`. Si le port est occupé, copiez `.env.example` en `.env` et changez
-`WEB_PORT` (par exemple `WEB_PORT=8081`), puis utilisez ce port dans le navigateur.
+`WEB_PORT` (par exemple `WEB_PORT=3081`), puis utilisez ce port dans le navigateur. Sous Windows, Hyper-V/WinNAT
+réserve des plages de ports (visibles avec `netsh interface ipv4 show excludedportrange protocol=tcp`) : choisissez un
+port hors de ces plages.
 
 Pour lancer le web **avec l'API** :
 
@@ -24,7 +26,7 @@ Pour lancer le web **avec l'API** :
 docker compose --profile api up --build
 ```
 
-Vérifiez <http://localhost:8080/api/v1/health> : la réponse JSON doit indiquer `"database": "up"`. nginx transmet
+Vérifiez <http://localhost:3080/api/v1/health> : la réponse JSON doit indiquer `"database": "up"`. nginx transmet
 les requêtes `/api/` avec leur chemin d'origine au service API, dont le port n'est pas publié. Compose configure
 l'écoute de l'API sur `0.0.0.0:3000` dans le conteneur et conserve la base PGlite dans le volume nommé `api-data`.
 `DATABASE_URL` (PostgreSQL serveur) n'est pas pris en charge. Electron est exclu des images.
