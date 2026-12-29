@@ -366,7 +366,7 @@ Ce fichier est la mémoire des décisions du projet. Il est lu par tous les agen
 
 ## DEC-0039 — Recadrage : projet étudiant, sans budget, local, faire simple
 - Date : 2026-12-17
-- Statut : Active
+- Statut : Remplacée par DEC-0060
 - Ticket : #19
 - Contexte : consigne de l'utilisateur du 2026-12-17, qui prime sur les décisions antérieures. ASIT est un projet étudiant EPITECH sans aucun budget, développé par des agents IA. Une démo doit être montrable le 2026-12-18 à 12:00. Les décisions de la phase « bêta-test » (hébergement OVHcloud, comptes, temps réel, télémétrie, catalogue…) supposaient des moyens et un calendrier qui n'existent pas.
 - Décision : le périmètre est **un designer de schémas d'architecture (vues réseau et fonctionnelle, `docs/produit/NORMES_ET_DESIGNER.md`) qui tourne en local** (`localhost`, éventuellement plus tard sur une VM fournie par l'école). Interdits aux agents, sauf décision humaine explicite : service payant ou externe (hébergeur, domaine, certificat, email, SaaS), déploiement réel, comptes et authentification, infrastructure non demandée. Mot d'ordre : faire simple ; en cas de doute entre deux solutions, la plus courte à démontrer. Les décisions techniques antérieures qui ne contredisent pas ce cadre restent actives.
@@ -375,7 +375,7 @@ Ce fichier est la mémoire des décisions du projet. Il est lu par tous les agen
 
 ## DEC-0040 — Utilisateur local unique, pas d'authentification
 - Date : 2026-12-17
-- Statut : Active
+- Statut : Remplacée par DEC-0060
 - Ticket : #19
 - Contexte : Better Auth (DEC-0018) servait à identifier des testeurs sur un serveur partagé ; en local, personne d'autre n'utilise l'instance.
 - Décision : aucun compte, aucune connexion, aucune session, aucun envoi d'email. L'application est mono-utilisateur ; l'auteur affiché dans le cartouche d'un schéma est un champ texte libre du projet. Better Auth et le module `identity` ne sont pas installés. Si des comptes deviennent nécessaires (VM de l'école partagée), une nouvelle DEC les introduira.
@@ -384,7 +384,7 @@ Ce fichier est la mémoire des décisions du projet. Il est lu par tous les agen
 
 ## DEC-0041 — Pas de temps réel : Yjs et Hocuspocus abandonnés pour le MVP
 - Date : 2026-12-17
-- Statut : Active
+- Statut : Remplacée par DEC-0060
 - Ticket : #19
 - Contexte : la collaboration simultanée (DEC-0014) était le principal risque de délai de la bêta ; un utilisateur local unique n'en a pas besoin.
 - Décision : un schéma est édité par une seule personne à la fois, sans présence ni curseurs. Yjs et Hocuspocus ne sont pas installés pour le MVP. L'annuler/refaire s'appuie sur un historique local de commandes dans le view-model de l'éditeur. Le port `DiagramDocument` n'est pas créé ; le paquet `diagram-sync` reste un squelette.
@@ -393,7 +393,7 @@ Ce fichier est la mémoire des décisions du projet. Il est lu par tous les agen
 
 ## DEC-0042 — Exécution locale : ni hébergement, ni déploiement, ni signature, ni mises à jour
 - Date : 2026-12-17
-- Statut : Active
+- Statut : Remplacée par DEC-0060
 - Ticket : #19
 - Contexte : DEC-0021 prévoyait un VPS OVHcloud, un domaine, des sauvegardes sur Object Storage et une distribution desktop avec mises à jour ; DEC-0037 planifiait la signature de l'installeur Windows (un achat). Rien de cela n'est finançable.
 - Décision : l'application tourne en local : `pnpm dev` (navigateur, `http://127.0.0.1:5173`) et, en option, `pnpm dev:desktop`. Aucun VPS, domaine, certificat, Docker de production, sauvegarde distante, GitHub Releases ni `electron-updater` ; l'installeur Windows reste non signé et n'est pas distribué (le workflow `cd.yml` ne publie que des artefacts de workflow, il ne déploie rien). Le ticket #12 (Docker, Compose, Caddy) est fermé « not planned ». Une VM fournie par l'école pourra héberger l'application plus tard, sur décision humaine.
@@ -420,7 +420,7 @@ Ce fichier est la mémoire des décisions du projet. Il est lu par tous les agen
 
 ## DEC-0045 — Catalogue, prix et liste des composants hors MVP
 - Date : 2026-12-17
-- Statut : Active
+- Statut : Remplacée par DEC-0060
 - Ticket : #19
 - Contexte : DEC-0017 (recherche catalogue pg_trgm) et F13/F14 supposaient un jeu de références sourcé et daté. `docs/produit/NORMES_ET_DESIGNER.md` §5 ne place ni catalogue ni prix dans le MVP du designer.
 - Décision : aucun catalogue de matériel, aucun prix, aucune liste des composants ni budget dans le MVP. Les types de nœuds sont ceux du vocabulaire de la DEC-0038 ; un nœud peut porter un champ texte « modèle » libre. Le catalogue (et PostgreSQL `pg_trgm`) reviendra par une nouvelle DEC après la démo.
@@ -438,7 +438,7 @@ Ce fichier est la mémoire des décisions du projet. Il est lu par tous les agen
 
 ## DEC-0047 — Périmètre du MVP : le designer de schémas, deux vues, une démo
 - Date : 2026-12-17
-- Statut : Active
+- Statut : Remplacée par DEC-0060
 - Ticket : #19
 - Contexte : DEC-0034 couvrait 19 fonctionnalités indispensables de la bêta (F01-F25). Le recadrage (DEC-0039) et `docs/produit/NORMES_ET_DESIGNER.md` §5 définissent le plus petit ensemble défendable devant un comité.
 - Décision : le MVP couvre uniquement : deux vues sur un modèle (réseau, fonctionnelle), les 8 types de nœuds réseau et les 5 types fonctionnels, les zones (site, sous-réseau/VLAN, DMZ, cloud ; domaine fonctionnel), les liens à protocole et sens, palette, propriétés, zoom + mini-carte + grille, annuler/refaire, lien « héberge » entre un serveur et une application, enregistrement et réouverture locaux, projet d'exemple fictif chargeable en un clic, export PNG/SVG avec cartouche (titre, version, date, auteur) et légende. Modélisation : le « groupe fonctionnel » de la vue fonctionnelle (NORMES §3.2) est une zone de type `domain` (un conteneur), les nœuds fonctionnels sont donc au nombre de 5 ; les zones sont dessinées comme des rectangles de fond et les nœuds ont des coordonnées absolues (rattachement à une zone par la géométrie, pas de nœuds parents React Flow). Les fonctionnalités F01 à F30 de la bêta ne sont plus suivies : les reprises éventuelles passent par de nouvelles stories. La disposition automatique elkjs est une story P1 (si le temps le permet). En suite (P2 ou non planifié) : exécution dans Electron, import CSV/XLSX, exports XLSX/PPTX/PDF/JSON, différences existant/cible, alignement et raccourcis étendus.
@@ -552,3 +552,21 @@ Ce fichier est la mémoire des décisions du projet. Il est lu par tous les agen
 - Décision : `DiagramNode` reçoit deux champs facultatifs `sourceAnchor` et `targetAnchor` (`{ side: 'top' | 'right' | 'bottom' | 'left'; offset: 0..1 }`), absents par défaut (milieu du bas et milieu du haut) : les projets existants restent lisibles sans changer `schemaVersion`. `EditorViewModel.moveAnchor(id, 'source' | 'target', anchor)` les modifie en une étape annulable. Dans le canevas, on attrape le point comme pour créer un lien : relâché sur une autre carte, il crée le lien ; relâché sur sa propre carte ou à moins de 24 px, il est déplacé sur le côté le plus proche, calé sur la grille de 16 px et écarté des coins. Pendant le glisser, un point fantôme montre où il sera posé. `useUpdateNodeInternals` fait remesurer les points pour que les liens suivent.
 - Alternatives écartées : liens « flottants » rattachés automatiquement au côté le plus proche (l'utilisateur veut choisir le point) ; position du point seulement à l'écran (perdue au rechargement) ; une poignée de déplacement séparée du point (deux cibles minuscules au même endroit) ; un point par lien (modèle et interface plus lourds).
 - Conséquences : l'export SVG/PNG continue de tracer les liens de centre à centre, sans tenir compte des points. Les cartes gardent un seul point de départ et un seul point d'arrivée.
+
+## DEC-0060 — Fin du cadre MVP : ASIT devient un produit complet
+- Date : 2026-12-29
+- Statut : Active
+- Ticket : aucun (demande directe du responsable du projet)
+- Contexte : le recadrage du 2026-12-17 limitait ASIT à une démo locale le 2026-12-18 et interdisait aux agents les comptes, le temps réel, le catalogue et le déploiement. La démo est passée ; ces sujets sont maintenant demandés et ces interdits bloqueraient les agents.
+- Décision : les interdits du MVP sont levés. Sont au programme : catalogue et import de machines, comptes et organisations, collaboration, déploiement sur la VM de l'école, distribution du desktop. DEC-0039, DEC-0040, DEC-0041, DEC-0042, DEC-0045 et DEC-0047 sont remplacées. Les choix techniques antérieurs sur ces sujets (DEC-0014 Yjs et Hocuspocus, DEC-0017 recherche PostgreSQL, DEC-0018 Better Auth) servent de point de départ, à confirmer ou remplacer par les tickets concernés. Le projet n'a pas de budget : toute dépense demande un accord humain.
+- Alternatives écartées : lever les interdits un par un dans chaque ticket (consignes contradictoires pendant des semaines) ; revenir au backlog bêta archivé (périmètre et calendrier différents).
+- Conséquences : `CLAUDE.md` est réécrit. Le modèle décrit par DEC-0047 (`Project { meta, network, functional, hosting[] }`, zones en rectangles, coordonnées absolues) reste celui du code tant qu'une décision ne le change pas. DEC-0043 (télémétrie, retours, RGPD outillé) et DEC-0044 (stockage local derrière un port) restent actives ; les tickets de comptes et de stockage les feront évoluer.
+
+## DEC-0061 — Parité web et desktop, desktop autonome
+- Date : 2026-12-29
+- Statut : Active
+- Ticket : aucun (demande directe du responsable du projet)
+- Contexte : le desktop est la version la plus importante du projet et s'adresse à des organisations qui ne veulent pas que leurs schémas sortent de leur réseau.
+- Décision : toute fonctionnalité du site existe et est testée sur le desktop. Le desktop fonctionne sans aucun serveur public ASIT ; ses données restent sur le poste ou dans le réseau de l'organisation. Différences admises : (1) catalogue : données de démonstration et Icecat sur le web, machines créées ou importées sur le desktop ; (2) connexion à une CMDB : desktop, comptes Organisation ; (3) stockage : serveur du site sur le web, poste ou infrastructure de l'organisation sur le desktop ; (4) collaboration : serveur du site sur le web, pair à pair ou serveur interne sur le desktop ; (5) présentation et téléchargement : web seulement.
+- Alternatives écartées : desktop client du serveur public (contraire à l'exigence d'autonomie) ; deux applications distinctes (double travail, divergence).
+- Conséquences : toute fonction dépendant d'un serveur passe par un port avec un adaptateur utilisable par le desktop. Une nouvelle différence demande une nouvelle décision.
