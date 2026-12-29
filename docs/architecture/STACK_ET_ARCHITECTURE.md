@@ -4,6 +4,9 @@ Document de référence (ticket #4, agent A3, 2026-12-16). Il fait foi pour A4 (
 tout agent qui code. Toute dérogation passe par une nouvelle décision `DEC-NNNN` dans
 [`docs/decisions/JOURNAL.md`](../decisions/JOURNAL.md) ; les décisions de ce document sont **DEC-0009 à DEC-0026**.
 
+> **Depuis le 2026-12-29 (DEC-0060, DEC-0061)** : le cadre MVP décrit ci-dessous est levé. Comptes, temps réel, catalogue et
+> déploiement reviennent au programme ; les sections concernées servent de point de départ, à confirmer par leurs tickets.
+>
 > **Recadrage du 2026-12-17 (DEC-0039 à DEC-0049, ticket #19)** : projet étudiant sans budget, exécuté en local, MVP de
 > démo. Sont **remplacés** : l'hébergement OVHcloud, Caddy et les sauvegardes (§2.12, §8 ; DEC-0042), Better Auth et les
 > sessions (§2.11 ; DEC-0040), Yjs/Hocuspocus (§2.5 ; DEC-0041), la télémétrie, les retours et le RGPD outillé (§3.8, §3.9 ;
