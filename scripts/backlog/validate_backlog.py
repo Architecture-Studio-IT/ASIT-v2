@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Validate the MVP backlog plan (docs/backlog/BACKLOG_MVP.yaml).
+"""Validate the MVP backlog plan (docs/technique/backlog/BACKLOG_MVP.yaml).
 
 Checks (DEC-0048): unique and well-formed keys (MVP-NNN, EPNN, MN), valid references (epic, milestone,
 dependencies), no dependency cycle, sizes limited to XS/S/M, coherent milestones and priorities along
-dependencies, and exactly one detail file `docs/backlog/stories/<key>.md` per story.
+dependencies, and exactly one detail file `docs/technique/backlog/stories/<key>.md` per story.
 
 Usage:
-    python3 scripts/backlog/validate_backlog.py docs/backlog/BACKLOG_MVP.yaml [--summary]
+    python3 scripts/backlog/validate_backlog.py docs/technique/backlog/BACKLOG_MVP.yaml [--summary]
 
 Exit code 0 when the file is valid, 1 otherwise (errors printed in French, one per line).
 `--summary` prints a Markdown report (counts, critical path) after a successful validation.
@@ -29,7 +29,7 @@ SIZE_POINTS = {"XS": 1, "S": 2, "M": 3}
 STORY_TYPES = ("story", "task")
 AREAS = ("docs", "ci", "infra", "backend", "frontend", "desktop", "data", "design")
 TITLE_MAX = 80
-STORIES_DIR = "docs/backlog/stories"
+STORIES_DIR = "docs/technique/backlog/stories"
 REPO_ROOT = Path(__file__).resolve().parents[2]
 
 
@@ -360,7 +360,7 @@ def summary_markdown(data, model):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description="Valide le plan de backlog MVP (YAML).")
-    parser.add_argument("path", help="chemin du fichier YAML (docs/backlog/BACKLOG_MVP.yaml)")
+    parser.add_argument("path", help="chemin du fichier YAML (docs/technique/backlog/BACKLOG_MVP.yaml)")
     parser.add_argument("--summary", action="store_true", help="affiche un rapport Markdown si le fichier est valide")
     parser.add_argument(
         "--root", default=str(REPO_ROOT), help="racine du dépôt pour résoudre les chemins de detail (défaut : dépôt)"

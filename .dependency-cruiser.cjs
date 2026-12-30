@@ -1,5 +1,5 @@
 /**
- * Règles d'architecture (docs/architecture/STACK_ET_ARCHITECTURE.md §4).
+ * Règles d'architecture (docs/technique/architecture/STACK_ET_ARCHITECTURE.md §4).
  * Lancé par `pnpm lint:arch` (inclus dans `pnpm lint` et dans la CI) ; prouvé par scripts/arch/arch-rules.test.ts.
  */
 const TEST_FILE = '\\.(test|spec|bench)\\.tsx?$';

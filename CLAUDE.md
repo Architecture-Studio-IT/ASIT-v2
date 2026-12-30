@@ -82,8 +82,11 @@ Un ticket n'est pas terminé tant que la documentation ne décrit pas ce qui a �
 conséquences. Numéro = plus grand existant + 1, jamais réutilisé. On ne supprime pas une décision : on la marque
 « Remplacée par DEC-XXXX ». Contrôle : `python3 scripts/ci/check_decision_ids.py docs/decisions/JOURNAL.md`.
 
+**Sommaire de la documentation** : `docs/README.md` (sommaire et règle de rangement : où mettre un nouveau document).
+Contrôle des liens et des `README.md` de fonctionnalités : `python3 scripts/ci/check_docs.py docs`.
+
 ## Architecture
-Détail : `docs/architecture/STACK_ET_ARCHITECTURE.md`. Hexagonale :
+Détail : `docs/technique/architecture/STACK_ET_ARCHITECTURE.md`. Hexagonale :
 `domain` (pur) → `application` (cas d'usage et ports) → `presenters` (view-models sans interface) → `ui-react` (rendu).
 Les adaptateurs (`client-infra`, `diagram-sync`, `importers`, `exporters`, `platform-web`, `platform-desktop`) implémentent
 les ports. `apps/web` et `apps/desktop` assemblent le tout ; `apps/api` est le serveur.
@@ -110,7 +113,7 @@ Nommage : fichiers en `kebab-case` avec suffixe de rôle, types et classes en `P
 - Corriger un bug commence par un test qui le reproduit. Ne jamais affaiblir ou ignorer un test pour faire passer la CI.
 
 ## Commandes
-Prérequis et installation : `docs/DEV_SETUP.md`. Tout fonctionne sous Windows sans Docker.
+Prérequis et installation : `docs/technique/DEV_SETUP.md`. Tout fonctionne sous Windows sans Docker.
 - Lancer : `pnpm install`, `pnpm dev` (web, `http://127.0.0.1:5173`), `pnpm dev:desktop`, `pnpm dev:api`
 - Vérifier : **`pnpm check`** avant toute PR (format, lint, types, tests) ; `pnpm lint:arch`, `pnpm test:unit`, `pnpm test:int`
 - E2E (après `pnpm build`) : `pnpm test:e2e:web`, `pnpm test:e2e:desktop` ; navigateur : `pnpm --filter @asit/e2e run install-browsers`
@@ -119,5 +122,6 @@ Prérequis et installation : `docs/DEV_SETUP.md`. Tout fonctionne sous Windows s
 ## CI
 Checks de chaque PR : `ci` (qualité, tests, build, e2e web et desktop, sur runner Windows), `ticket-hygiene`
 (`Closes #<n°>` et tests présents quand du code change ; exception : label `no-tests-needed` et ligne `Justification : …`),
-`decision-journal`, `backlog`. Ils sont requis pour merger dans `main`. Le code d'un fork ne s'exécute jamais sur le runner.
+`decision-journal`, `backlog`, `docs` (liens relatifs de `docs/` et `README.md` de chaque fonctionnalité).
+Ils sont requis pour merger dans `main`. Le code d'un fork ne s'exécute jamais sur le runner.
 Sur ce runner, qui tourne en service sans bureau, ne jamais écrire dans le profil de l'utilisateur.

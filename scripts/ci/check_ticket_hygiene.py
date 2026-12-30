@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Hygiène d'une PR : « chaque ticket livre ses tests » (CLAUDE.md, docs/architecture §6.3).
+"""Hygiène d'une PR : « chaque ticket livre ses tests » (CLAUDE.md, docs/technique/architecture §6.3).
 
 Échoue si :
   1. le corps de la PR ne contient pas `Closes #<n>` (ou un autre mot-clé GitHub de fermeture) ;

@@ -1,0 +1,26 @@
+name: docs
+
+# Documentation (docs/, ticket DOC-01) : liens relatifs valides, ancres des cibles Markdown et
+# présence d'un README.md dans chaque dossier de docs/features/. Léger : ubuntu-latest, sans pnpm.
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  docs:
+    name: docs
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.x'
+      - name: Tests du contrôle
+        run: python3 scripts/ci/test_check_docs.py
+      - name: Contrôle de la documentation
+        run: python3 scripts/ci/check_docs.py docs

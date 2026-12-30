@@ -20,7 +20,7 @@ from validate_backlog import (  # noqa: E402
     validate,
 )
 
-REAL_BACKLOG = REPO_ROOT / "docs" / "backlog" / "BACKLOG_MVP.yaml"
+REAL_BACKLOG = REPO_ROOT / "docs" / "technique" / "backlog" / "BACKLOG_MVP.yaml"
 
 
 def story(key, **overrides):
