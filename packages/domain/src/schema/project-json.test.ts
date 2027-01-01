@@ -32,6 +32,10 @@ const fullProject = (): Project => ({
         bandwidth: '1 Gb/s',
         direction: 'both',
         style: 'thick',
+        waypoints: [
+          { x: 160, y: 40 },
+          { x: 160.5, y: -96 },
+        ],
       },
     ],
     zones: [
@@ -169,6 +173,13 @@ describe('serializeProject / parseProject', () => {
       (p) => ({
         ...p,
         network: { ...p.network, links: [{ ...p.network.links[0], direction: 'back' }] },
+      }),
+    ],
+    [
+      'un point de passage incomplet',
+      (p) => ({
+        ...p,
+        network: { ...p.network, links: [{ ...p.network.links[0], waypoints: [{ x: 1 }] }] },
       }),
     ],
     [

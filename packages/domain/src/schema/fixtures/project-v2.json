@@ -1,0 +1,164 @@
+{
+  "schemaVersion": 2,
+  "id": "reference-v2",
+  "meta": {
+    "name": "Référence v2",
+    "title": "Projet de référence, version 2",
+    "version": "1.2",
+    "date": "2026-12-18",
+    "author": "ASIT"
+  },
+  "network": {
+    "view": "network",
+    "nodes": [
+      {
+        "id": "srv",
+        "type": "server",
+        "label": "SRV-01",
+        "position": {
+          "x": 320,
+          "y": 160
+        },
+        "ip": "10.0.0.1",
+        "model": "R740",
+        "notes": "principal",
+        "sourceAnchor": {
+          "side": "right",
+          "offset": 0.25
+        },
+        "targetAnchor": {
+          "side": "left",
+          "offset": 1
+        }
+      },
+      {
+        "id": "sw",
+        "type": "switch",
+        "label": "SW-01",
+        "position": {
+          "x": 80,
+          "y": -20.5
+        }
+      },
+      {
+        "id": "net",
+        "type": "internet",
+        "label": "Internet",
+        "position": {
+          "x": 80,
+          "y": -200
+        }
+      }
+    ],
+    "links": [
+      {
+        "id": "l1",
+        "from": "srv",
+        "to": "sw",
+        "protocol": "Ethernet",
+        "port": 443,
+        "bandwidth": "1 Gb/s",
+        "direction": "both",
+        "style": "thick",
+        "waypoints": [
+          {
+            "x": 480,
+            "y": -48
+          },
+          {
+            "x": 208,
+            "y": -48
+          }
+        ]
+      },
+      {
+        "id": "l2",
+        "from": "sw",
+        "to": "net",
+        "direction": "none",
+        "style": "dashed"
+      }
+    ],
+    "zones": [
+      {
+        "id": "site",
+        "kind": "site",
+        "label": "Siège",
+        "rect": {
+          "x": 0,
+          "y": -80,
+          "width": 500,
+          "height": 400
+        }
+      },
+      {
+        "id": "lan",
+        "kind": "subnet",
+        "label": "LAN",
+        "rect": {
+          "x": 200,
+          "y": 80,
+          "width": 240,
+          "height": 160
+        },
+        "parentId": "site",
+        "cidr": "10.0.0.0/24",
+        "vlanId": 10
+      }
+    ]
+  },
+  "functional": {
+    "view": "functional",
+    "nodes": [
+      {
+        "id": "app",
+        "type": "application",
+        "label": "ERP",
+        "position": {
+          "x": 100,
+          "y": 100
+        },
+        "technology": "Java"
+      },
+      {
+        "id": "db",
+        "type": "database",
+        "label": "Base ERP",
+        "position": {
+          "x": 100,
+          "y": 300
+        }
+      }
+    ],
+    "links": [
+      {
+        "id": "f1",
+        "from": "app",
+        "to": "db",
+        "protocol": "SQL",
+        "port": 5432,
+        "direction": "forward",
+        "style": "solid"
+      }
+    ],
+    "zones": [
+      {
+        "id": "dom",
+        "kind": "domain",
+        "label": "Finance",
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "width": 300,
+          "height": 400
+        }
+      }
+    ]
+  },
+  "hosting": [
+    {
+      "applicationId": "app",
+      "serverId": "srv"
+    }
+  ]
+}

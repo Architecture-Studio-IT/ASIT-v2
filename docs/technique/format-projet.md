@@ -2,9 +2,9 @@
 
 Un projet est un document JSON produit par `serializeProject` et relu par `parseProject`
 (`packages/domain/src/schema/`). Le web et le desktop partagent ce code. Décisions : DEC-0047 (modèle), DEC-0059 (points
-de connexion), DEC-0062 (migrations).
+de connexion), DEC-0062 (migrations), DEC-0066 (points de passage).
 
-## Contenu (version 1, version courante)
+## Contenu (version 2, version courante)
 
 | Champ | Contenu |
 |---|---|
@@ -15,6 +15,11 @@ de connexion), DEC-0062 (migrations).
 | `hosting` | liens « héberge » : `applicationId`, `serverId` |
 
 Les types exacts et les champs facultatifs sont définis dans `project.ts`, `diagram.ts` et `vocabulary.ts`.
+
+| Version | Changement |
+|---|---|
+| 1 | format initial |
+| 2 | `waypoints` facultatif sur un lien : liste ordonnée de points `{ x, y }` (#73) |
 
 ## Lecture d'un projet
 

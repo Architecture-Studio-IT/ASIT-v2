@@ -2,7 +2,9 @@ import {
   anchorPoint,
   DEFAULT_ANCHORS,
   linkPath,
+  linksAfterMove,
   NODE_SIZE,
+  waypointIndexAt,
   type EditorSnapshot,
   type EditorViewModel,
   type Guide,
@@ -28,13 +30,20 @@ import {
   type NodeProps,
   type XYPosition,
 } from '@xyflow/react';
-import { useEffect, useRef, useState } from 'react';
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type PointerEvent as ReactPointerEvent,
+} from 'react';
 import { messages } from '../i18n/messages.fr';
 import { anchorNear, handlePositions, type NodeAnchor } from './anchor-geometry';
 import { NodeCard, type DiagramNode } from './node-card';
 import { PalettePanel, dragType, zoneKinds } from './palette-panel';
 import { LinkEdge, type FlowLink } from './link-edge';
 import { useShortcuts } from './shortcuts';
+import { WaypointHandles } from './waypoint-handles';
 import { ZoneNode, type FlowZone, type Zone } from './zone-node';
 
 type Card = Node<{ node: DiagramNode }, 'card'>;
@@ -44,6 +53,8 @@ const size = NODE_SIZE;
 const { width, height } = size;
 // Relâché à moins de cette distance de son nœud, un point de connexion est déplacé au lieu de créer un lien.
 const anchorMargin = 24;
+// En dessous de cette distance à l'écran, appuyer sur un lien reste un clic et n'ajoute pas de point de passage.
+const grabDistance = 4;
 
 function AnchorHandle({ type, anchor }: { type: 'source' | 'target'; anchor: NodeAnchor }) {
   const along = `${anchor.offset * 100}%`;
@@ -124,6 +135,7 @@ const minZoom = 0.1;
 // DEC-0050 : le modèle stocke le centre, React Flow déplace le coin supérieur gauche.
 const centerOf = ({ x, y }: XYPosition) => ({ x: x + width / 2, y: y + height / 2 });
 const cornerOf = ({ x, y }: XYPosition) => ({ x: x - width / 2, y: y - height / 2 });
+type Link = EditorSnapshot['links'][number];
 type Positions = Readonly<Record<string, XYPosition>>;
 
 /** Lignes-guides du déplacement en cours ; la même information est donnée par la position, d'où `aria-hidden`. */
@@ -161,6 +173,9 @@ function Workspace({ editor, state, shortcutsEnabled, onHelp }: Props) {
   const canvas = useRef<HTMLElement>(null);
   const { screenToFlowPosition, fitView } = useReactFlow();
   const [drag, setDrag] = useState<{ moves: Positions; guides: readonly Guide[] }>();
+  /** Point de passage en cours de déplacement : rien n'est enregistré avant le relâchement. */
+  const [bend, setBend] = useState<{ id: string; waypoints: readonly XYPosition[] }>();
+  const [newWaypoint, setNewWaypoint] = useState<{ id: string; index: number }>();
   const [resize, setResize] = useState<{ id: string; rect: Zone['rect'] }>();
   // Un projet rouvert (dont l'exemple) est cadré à l'ouverture ; un schéma vide garde la vue par défaut.
   const [fitOnOpen] = useState(() => state.nodes.length + state.zones.length > 0);
@@ -182,31 +197,36 @@ function Workspace({ editor, state, shortcutsEnabled, onHelp }: Props) {
     });
   }
   useShortcuts({ editor, center: visibleCenter, openHelp: onHelp }, shortcutsEnabled);
-  const zones: FlowZone[] = state.zones.map((zone) => {
-    const rect = resize?.id === zone.id ? resize.rect : zone.rect;
-    return {
-      id: zone.id,
-      type: 'zone',
-      connectable: false,
-      zIndex: -1,
-      selected: state.selection.includes(zone.id),
-      ariaLabel: zone.label,
-      ariaRole: 'group',
-      position: drag?.moves[zone.id] ?? { x: rect.x, y: rect.y },
-      width: rect.width,
-      height: rect.height,
-      data: {
-        zone,
-        resize: ({ x, y, width, height }, done) => {
-          const bounds = { x, y, width, height };
-          if (done) {
-            setResize(undefined);
-            editor.moveZone(zone.id, bounds);
-          } else setResize({ id: zone.id, rect: bounds });
-        },
-      },
-    };
-  });
+  // Mêmes objets tant que rien ne change : sinon React Flow remesure les cartes et retire les liens le temps d'une image.
+  const zones = useMemo(
+    () =>
+      state.zones.map((zone): FlowZone => {
+        const rect = resize?.id === zone.id ? resize.rect : zone.rect;
+        return {
+          id: zone.id,
+          type: 'zone',
+          connectable: false,
+          zIndex: -1,
+          selected: state.selection.includes(zone.id),
+          ariaLabel: zone.label,
+          ariaRole: 'group',
+          position: drag?.moves[zone.id] ?? { x: rect.x, y: rect.y },
+          width: rect.width,
+          height: rect.height,
+          data: {
+            zone,
+            resize: ({ x, y, width, height }, done) => {
+              const bounds = { x, y, width, height };
+              if (done) {
+                setResize(undefined);
+                editor.moveZone(zone.id, bounds);
+              } else setResize({ id: zone.id, rect: bounds });
+            },
+          },
+        };
+      }),
+    [state.zones, state.selection, drag, resize, editor],
+  );
   // Pendant un déplacement, le tracé suit la position affichée des cartes.
   const shown = new Map(
     state.nodes.map((node) => [
@@ -214,12 +234,68 @@ function Workspace({ editor, state, shortcutsEnabled, onHelp }: Props) {
       { ...node, position: drag?.moves[node.id] ?? node.position },
     ]),
   );
-  const pathOf = (link: EditorSnapshot['links'][number]) => {
+  const links = drag ? linksAfterMove(state.links, state.nodes, drag.moves) : state.links;
+  /** Suit le pointeur depuis une poignée (`index`) ou depuis le tracé, où un nouveau point est alors inséré. */
+  function grabLink(link: Link, event: ReactPointerEvent, index?: number) {
+    if (event.button !== 0) return;
+    const from = shown.get(link.from);
+    const to = shown.get(link.to);
+    if (!from || !to) return;
+    const origin = { x: event.clientX, y: event.clientY };
+    const at = index ?? waypointIndexAt(link, from, to, screenToFlowPosition(origin));
+    const waypoints = link.waypoints ?? [];
+    let point: XYPosition | undefined;
+    const gesture = new AbortController();
+    const stop = () => {
+      gesture.abort();
+      setBend(undefined);
+    };
+    const { signal } = gesture;
+    const follow = ({ clientX: x, clientY: y }: PointerEvent) => {
+      if (!point && Math.hypot(x - origin.x, y - origin.y) < grabDistance) return;
+      point = screenToFlowPosition({ x, y }, { snapToGrid: true });
+    };
+    window.addEventListener(
+      'pointermove',
+      (moved) => {
+        follow(moved);
+        if (!point) return;
+        setBend({
+          id: link.id,
+          waypoints: waypoints.toSpliced(at, index === undefined ? 0 : 1, point),
+        });
+      },
+      { signal },
+    );
+    window.addEventListener('pointercancel', stop, { signal });
+    window.addEventListener(
+      'pointerup',
+      (released) => {
+        // Les derniers déplacements peuvent ne pas avoir été transmis : la position du relâchement fait foi.
+        follow(released);
+        stop();
+        if (!point) return;
+        // Chaque glisser est une étape annulable distincte. Pas avant : un rendu dès l'appui ferait disparaître le lien un
+        // instant, et la vue se déplacerait à la place du point.
+        editor.select([link.id]);
+        if (index === undefined) {
+          editor.addWaypoint(link.id, at, point);
+          setNewWaypoint({ id: link.id, index: at });
+        } else editor.moveWaypoint(link.id, index, point);
+      },
+      { signal },
+    );
+  }
+  const selectedLink =
+    state.selection.length === 1 ? links.find((link) => link.id === state.selection[0]) : undefined;
+  const pathOf = (link: Link) => {
     const from = shown.get(link.from);
     const to = shown.get(link.to);
     return from && to ? linkPath(link, from, to) : undefined;
   };
-  const edges: FlowLink[] = state.links.map((link) => ({
+  const bent = (link: Link): Link =>
+    bend?.id === link.id ? { ...link, waypoints: bend.waypoints } : link;
+  const edges: FlowLink[] = links.map(bent).map((link) => ({
     id: link.id,
     type: 'link',
     source: link.from,
@@ -230,22 +306,27 @@ function Workspace({ editor, state, shortcutsEnabled, onHelp }: Props) {
     data: {
       link,
       path: pathOf(link),
+      onGrab: link.id === selectedLink?.id ? (event) => grabLink(link, event) : undefined,
       missingProtocol: state.completeness.linksWithoutProtocol.includes(link.id),
       missingDirection: state.completeness.linksWithoutDirection.includes(link.id),
     },
   }));
-  const nodes: Card[] = state.nodes.map((node) => ({
-    zIndex: 1,
-    id: node.id,
-    type: 'card',
-    width,
-    height,
-    data: { node },
-    position: cornerOf(drag?.moves[node.id] ?? node.position),
-    selected: state.selection.includes(node.id),
-    ariaLabel: node.label,
-    ariaRole: 'group',
-  }));
+  const nodes = useMemo(
+    () =>
+      state.nodes.map((node): Card => ({
+        zIndex: 1,
+        id: node.id,
+        type: 'card',
+        width,
+        height,
+        data: { node },
+        position: cornerOf(drag?.moves[node.id] ?? node.position),
+        selected: state.selection.includes(node.id),
+        ariaLabel: node.label,
+        ariaRole: 'group',
+      })),
+    [state.nodes, state.selection, drag],
+  );
   /** Positions de React Flow (coins) converties dans le repère du modèle. */
   function movesOf(moved: readonly { id: string; position: XYPosition }[]): Positions {
     const isZone = (id: string) => state.zones.some((zone) => zone.id === id);
@@ -390,6 +471,16 @@ function Workspace({ editor, state, shortcutsEnabled, onHelp }: Props) {
           onNodeDrag={(_, _node, dragged) => setDrag(editor.snapMoves(movesOf(dragged)))}
           onNodeDragStop={(_, _node, dragged) => drop(dragged)}
         >
+          {selectedLink?.waypoints && !drag && (
+            <WaypointHandles
+              key={selectedLink.id}
+              link={bent(selectedLink)}
+              editor={editor}
+              grid={grid}
+              focused={newWaypoint?.id === selectedLink.id ? newWaypoint.index : undefined}
+              onGrab={(index, event) => grabLink(selectedLink, event, index)}
+            />
+          )}
           {drag && <Guides guides={drag.guides} />}
           <Background gap={grid} size={1.2} />
           <Controls showInteractive={false} />

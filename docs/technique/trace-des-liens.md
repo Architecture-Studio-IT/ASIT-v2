@@ -24,8 +24,17 @@ Règles du tracé :
 3. Du côté d'une flèche, il s'arrête à 8 px de la carte : dans l'éditeur, le point de connexion cacherait la pointe.
 
 `orthogonalPath` calcule le tracé entre deux extrémités quelconques, avec les mêmes règles que `getSmoothStepPath` de React
-Flow. Il ne contourne pas les autres cartes (#75). Les points de passage (#73) et les autres formes (#72) n'existent pas
-encore dans le modèle : ils s'ajouteront à cette fonction.
+Flow. Il ne contourne pas les autres cartes (#75). Les autres formes (#72) n'existent pas encore
+dans le modèle : elles s'ajouteront à cette fonction.
+
+## Points de passage
+
+Avec `link.waypoints`, le tracé passe par chaque point, dans l'ordre, toujours à angles droits. Entre deux points non
+alignés, il choisit le parcours qui a le moins d'angles, évite les demi-tours et, à égalité, ne tourne pas sur un point.
+L'étiquette se place au milieu du plus long segment. Sans point, le tracé est inchangé.
+
+`waypointIndexAt` donne le rang où insérer un nouveau point, d'après l'endroit du tracé qui a été saisi.
+Fonctionnalité : [points de passage](../features/points-de-passage/README.md).
 
 ## Qui l'utilise
 

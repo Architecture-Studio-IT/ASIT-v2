@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import type { DiagramNode } from '../schema/diagram';
+import type { DiagramNode, Point } from '../schema/diagram';
 import { ANCHOR_SIDES } from '../schema/vocabulary';
-import { linkPath, orthogonalPath } from './link-path';
+import { linkPath, orthogonalPath, waypointIndexAt } from './link-path';
 
 const node = (id: string, x: number, y: number, more: Partial<DiagramNode> = {}): DiagramNode => ({
   id,
@@ -73,5 +73,103 @@ describe('orthogonalPath', () => {
       expect(path, name).toMatch(/^M[-\d.LQ ]+$/);
       expect(Number.isFinite(label.x) && Number.isFinite(label.y), name).toBe(true);
     }
+  });
+});
+
+describe('points de passage', () => {
+  const from = node('a', 0, 0);
+  const to = node('b', 0, 400);
+  const bent = (...waypoints: Point[]) => linkPath({ ...plain, waypoints }, from, to);
+  const passes = (points: readonly Point[], { x, y }: Point) =>
+    points.slice(1).some((b, index) => {
+      const a = points[index] ?? b;
+      const within = (v: number, p: number, q: number) =>
+        v >= Math.min(p, q) && v <= Math.max(p, q);
+      return (
+        (a.x === b.x && x === a.x && within(y, a.y, b.y)) ||
+        (a.y === b.y && y === a.y && within(x, a.x, b.x))
+      );
+    });
+
+  it('détourne le lien par le point, sans angle inutile', () => {
+    const { points, label } = bent({ x: 160, y: 200 });
+    expect(points).toEqual([
+      { x: 0, y: 32 },
+      { x: 0, y: 52 },
+      { x: 160, y: 52 },
+      { x: 160, y: 348 },
+      { x: 0, y: 348 },
+      { x: 0, y: 368 },
+    ]);
+    expect(label).toEqual({ x: 80, y: 52 });
+  });
+
+  it('passe par tous les points dans l’ordre, à angles droits, depuis chaque côté', () => {
+    const waypoints = [
+      { x: 160, y: 200 },
+      { x: -208, y: 96 },
+      { x: -208, y: 320 },
+    ];
+    for (const side of ANCHOR_SIDES) {
+      for (const arrival of ANCHOR_SIDES) {
+        const { points } = linkPath(
+          { ...plain, waypoints },
+          node('a', 0, 0, { sourceAnchor: { side, offset: 0.5 } }),
+          node('b', 0, 400, { targetAnchor: { side: arrival, offset: 0.5 } }),
+        );
+        for (const waypoint of waypoints) expect(passes(points, waypoint)).toBe(true);
+        points.slice(1).forEach((point, index) => {
+          const previous = points[index];
+          expect(point.x === previous?.x || point.y === previous?.y).toBe(true);
+        });
+      }
+    }
+  });
+
+  it('garde le parcours automatique avec une liste vide', () => {
+    expect(bent()).toEqual(linkPath(plain, from, to));
+  });
+
+  it('accepte un point confondu avec un autre ou avec une extrémité', () => {
+    const { path } = bent({ x: 0, y: 32 }, { x: 160, y: 200 }, { x: 160, y: 200 });
+    expect(path).not.toMatch(/NaN|Infinity/);
+  });
+
+  it('un point posé au milieu du parcours automatique ne le change pas', () => {
+    for (const side of ANCHOR_SIDES) {
+      for (const arrival of ANCHOR_SIDES) {
+        for (const position of [
+          { x: 400, y: 300 },
+          { x: -400, y: 300 },
+          { x: 400, y: -300 },
+          { x: 0, y: 400 },
+        ]) {
+          const start = node('a', 0, 0, { sourceAnchor: { side, offset: 0.5 } });
+          const end = node('b', position.x, position.y, {
+            targetAnchor: { side: arrival, offset: 0.5 },
+          });
+          const automatic = linkPath(plain, start, end);
+          const held = linkPath({ ...plain, waypoints: [automatic.label] }, start, end);
+          expect({ side, arrival, position, path: held.path }).toEqual({
+            side,
+            arrival,
+            position,
+            path: automatic.path,
+          });
+        }
+      }
+    }
+  });
+
+  it('insère un nouveau point entre les points voisins du tronçon saisi', () => {
+    const waypoints = [
+      { x: 160, y: 120 },
+      { x: 160, y: 280 },
+    ];
+    const at = (point: Point) => waypointIndexAt({ ...plain, waypoints }, from, to, point);
+    expect(at({ x: 80, y: 52 })).toBe(0);
+    expect(at({ x: 162, y: 200 })).toBe(1);
+    expect(at({ x: 80, y: 348 })).toBe(2);
+    expect(waypointIndexAt(plain, from, to, { x: 0, y: 200 })).toBe(0);
   });
 });

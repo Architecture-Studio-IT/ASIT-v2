@@ -143,6 +143,52 @@ export class EditorPage {
     await expect(this.source(label)).toHaveClass(/react-flow__handle-right/);
   }
 
+  get waypoints(): Locator {
+    return this.canvas.getByRole('button', { name: /^Point de passage/ });
+  }
+
+  /** Fait glisser un élément de la page (étiquette de lien, poignée) de `dx`, `dy` pixels. */
+  async dragBy(target: Locator, dx: number, dy: number): Promise<void> {
+    const box = await target.boundingBox();
+    if (!box) throw new Error('Élément à glisser absent');
+    const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
+    await this.page.mouse.move(x, y);
+    await this.page.mouse.down();
+    await this.page.mouse.move(x + dx, y + dy, { steps: 8 });
+    await this.page.mouse.up();
+  }
+
+  /** Abscisses extrêmes du tracé de l'unique lien, dans le repère du schéma. */
+  async linkSpan(): Promise<readonly [number, number]> {
+    const [link] = await this.editorLinks();
+    const xs = [...(link?.path ?? '').matchAll(/(-?[\d.]+) -?[\d.]+/g)].map(([, x]) => Number(x));
+    return [Math.min(...xs), Math.max(...xs)];
+  }
+
+  /** « A » et « B » reliés, avec un lien sélectionné détourné par un point à droite des cartes. */
+  async detouredPair(): Promise<void> {
+    await this.linkedPair();
+    await this.detour();
+  }
+
+  /** Glisse l'étiquette du lien sélectionné de 176 px à droite et vérifie le tracé obtenu. */
+  async detour(): Promise<void> {
+    const card = await this.node('A').boundingBox();
+    // Dans une fenêtre masquée, le lien s'affiche avec retard.
+    await expect(this.canvas.locator('.react-flow__edge-path')).toHaveCount(1);
+    const [left] = await this.linkSpan();
+    await this.dragBy(this.canvas.locator('.link-label > span'), 176, 0);
+    await expect(this.waypoints).toHaveCount(1);
+    await expect.poll(() => this.linkSpan()).toEqual([left, left + 176]);
+    // La vue n'a pas bougé : c'est bien le lien qui a été glissé.
+    expect(await this.node('A').boundingBox()).toEqual(card);
+  }
+
+  /** Sélectionne l'unique lien du schéma par son étiquette. */
+  async selectLink(): Promise<void> {
+    await this.canvas.locator('.link-label > span').click();
+  }
+
   /** Tracé et centre de l'étiquette de chaque lien, tels qu'affichés par l'éditeur. */
   async editorLinks(): Promise<LinkTrace[]> {
     const links = await this.canvas.locator('.react-flow__edge').evaluateAll((edges) =>

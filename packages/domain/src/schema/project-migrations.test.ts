@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { CURRENT_SCHEMA_VERSION } from './project';
 import { migrateProject, PROJECT_MIGRATIONS, type ProjectMigration } from './project-migrations';
 
-/** Chaîne fictive 1 → 2 → 3 : la vraie chaîne est vide tant que le format est en version 1. */
+/** Chaîne fictive 1 → 2 → 3, indépendante de la vraie. */
 const chain: readonly ProjectMigration[] = [
   ({ title, ...rest }) => ({ ...rest, name: title }),
   (project) => ({ ...project, tags: [] }),

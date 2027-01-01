@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import projectV1 from './fixtures/project-v1.json';
+import projectV2 from './fixtures/project-v2.json';
 import { CURRENT_SCHEMA_VERSION } from './project';
 import { parseProject, serializeProject } from './project-json';
 import { validateProject } from './validate-project';
@@ -8,7 +9,7 @@ import { validateProject } from './validate-project';
  * Un projet figé par version du format, `references[n - 1]` étant enregistré en version n. Ne jamais modifier un
  * fichier existant : il représente des projets déjà enregistrés chez les utilisateurs.
  */
-const references: readonly { readonly schemaVersion: number }[] = [projectV1];
+const references: readonly { readonly schemaVersion: number }[] = [projectV1, projectV2];
 
 const open = (reference: unknown) => {
   const parsed = parseProject(JSON.stringify(reference));
@@ -30,7 +31,9 @@ describe('projets de référence', () => {
     expect(parseProject(serializeProject(project))).toEqual({ ok: true, value: project });
   });
 
-  it('ne perd ni ne change aucune donnée de la version 1', () => {
-    expect(open(projectV1)).toEqual({ ...projectV1, schemaVersion: CURRENT_SCHEMA_VERSION });
+  it('ne perd ni ne change aucune donnée enregistrée', () => {
+    for (const reference of references) {
+      expect(open(reference)).toEqual({ ...reference, schemaVersion: CURRENT_SCHEMA_VERSION });
+    }
   });
 });

@@ -82,7 +82,16 @@ export const messages = {
       ['Sélectionner par un cadre', 'Maj + glisser sur le fond'],
       ['Sélectionner l’élément qui a le focus', 'Entrée ou Espace'],
       ['Déplacer la sélection', 'Flèches'],
+      ['Faire passer un lien sélectionné ailleurs', 'Glisser le lien'],
+      ['Supprimer un point de passage', 'Double-clic, ou Suppr'],
     ],
+  },
+  waypoints: {
+    title: 'Parcours',
+    add: 'Ajouter un point de passage',
+    reset: 'Réinitialiser le parcours',
+    handle: (index: number, count: number) => `Point de passage ${index} sur ${count}`,
+    hint: 'Glisser pour déplacer, double-cliquer pour supprimer',
   },
   arrange: {
     align: 'Aligner',

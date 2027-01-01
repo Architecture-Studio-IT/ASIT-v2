@@ -14,9 +14,11 @@ export {
   linkPath,
   NODE_SIZE,
   orthogonalPath,
+  waypointIndexAt,
   type LinkPath,
 } from '@asit/domain';
 export type { Alignment, Axis, Guide } from './editor/editor-arrange';
+export { linksAfterMove } from './editor/editor-waypoints';
 export { EditorHistory } from './editor/editor-history';
 export {
   ProjectsViewModel,

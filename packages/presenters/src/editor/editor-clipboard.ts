@@ -41,6 +41,7 @@ export function cloneElements(elements: Elements, by: Point, nextId: () => strin
       id: nextId(),
       from: renamed(link.from),
       to: renamed(link.to),
+      ...(link.waypoints && { waypoints: link.waypoints.map((point) => shift(point, by)) }),
     })),
     zones: elements.zones.map((zone) => {
       const copy = { ...zone, id: nextId(), rect: { ...zone.rect, ...shift(zone.rect, by) } };

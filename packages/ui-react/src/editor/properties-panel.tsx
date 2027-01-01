@@ -49,6 +49,13 @@ export function PropertiesPanel({
               </select>
             </label>
           ))}
+          <h4 id="link-route">{messages.waypoints.title}</h4>
+          <div className="route" role="group" aria-labelledby="link-route">
+            <button onClick={() => editor.insertWaypoint(link.id)}>{messages.waypoints.add}</button>
+            <button disabled={!link.waypoints} onClick={() => editor.resetWaypoints(link.id)}>
+              {messages.waypoints.reset}
+            </button>
+          </div>
           {state.completeness.linksWithoutDirection.includes(link.id) && (
             <p>
               <Missing text={messages.missingDirection} />

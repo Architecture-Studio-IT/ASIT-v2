@@ -195,3 +195,36 @@ test('l’export SVG suit un point de connexion déplacé, comme l’éditeur', 
     await app.close();
   }
 });
+
+test('un lien détourné garde son parcours à l’export et après redémarrage', async () => {
+  const first = await launch();
+  let detour: Awaited<ReturnType<EditorPage['editorLinks']>>;
+  try {
+    const page = await first.firstWindow();
+    const editor = new EditorPage(page);
+    await page.getByLabel('Nom').fill('Points de passage');
+    await page.getByRole('button', { name: 'Créer le projet' }).click();
+    await editor.detouredPair();
+    await page.getByRole('button', { name: 'Exporter en SVG' }).click();
+    const svg = (await exportedFile('.svg')).toString('utf8');
+    detour = await editor.exportedLinks(svg);
+    expect(detour).toHaveLength(1);
+    await expect.poll(() => editor.editorLinks()).toEqual(detour);
+    await page.keyboard.press('Control+s');
+    await editor.backButton.click();
+  } finally {
+    await first.close();
+  }
+
+  const second = await launch();
+  try {
+    const page = await second.firstWindow();
+    const editor = new EditorPage(page);
+    await page.getByRole('button', { name: /Ouvrir/ }).click();
+    await expect.poll(() => editor.editorLinks()).toEqual(detour);
+    await editor.selectLink();
+    await expect(editor.waypoints).toHaveCount(1);
+  } finally {
+    await second.close();
+  }
+});

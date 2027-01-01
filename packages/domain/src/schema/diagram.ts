@@ -52,6 +52,8 @@ export interface DiagramLink {
   readonly bandwidth?: string;
   readonly direction: LinkDirection;
   readonly style: LinkStyle;
+  /** Points par lesquels passe le lien, dans l'ordre, du départ à l'arrivée ; absent : parcours automatique. */
+  readonly waypoints?: readonly Point[];
 }
 
 export interface Zone {

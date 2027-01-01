@@ -1,6 +1,6 @@
 import { createEmptyDiagram, type Diagram } from './diagram';
 
-export const CURRENT_SCHEMA_VERSION = 1;
+export const CURRENT_SCHEMA_VERSION = 2;
 
 export interface ProjectMeta {
   readonly name: string;

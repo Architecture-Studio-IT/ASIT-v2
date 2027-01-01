@@ -473,3 +473,63 @@
   stroke-width: 1.5;
   vector-effect: non-scaling-stroke;
 }
+.link-grab {
+  fill: none;
+  stroke: transparent;
+  stroke-width: 20;
+  pointer-events: stroke;
+  cursor: move;
+}
+.waypoints button {
+  position: absolute;
+  top: -12px;
+  left: -12px;
+  z-index: 5;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  background: none;
+  border: none;
+  border-radius: 50%;
+  cursor: move;
+  pointer-events: all;
+  touch-action: none;
+}
+.waypoints button::before {
+  content: '';
+  flex: none;
+  box-sizing: border-box;
+  width: 14px;
+  height: 14px;
+  margin: auto;
+  background: var(--color-accent);
+  border: 2px solid white;
+  border-radius: 3px;
+  box-shadow: 0 0 0 1px var(--color-accent);
+}
+.waypoints button:is(:hover, :focus-visible)::before {
+  background: white;
+  border-color: var(--color-accent);
+}
+.properties .route {
+  display: grid;
+  gap: 6px;
+  margin-bottom: 16px;
+}
+.editor .route button {
+  font: inherit;
+  padding: 7px 10px;
+  color: inherit;
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+.editor .route button:enabled:hover {
+  color: var(--color-accent);
+  background: #eff6ff;
+  border-color: #acc6ed;
+}
+.editor .route button:disabled {
+  color: #697383;
+  cursor: default;
+}

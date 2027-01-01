@@ -9,8 +9,10 @@ import type {
 } from '@asit/application';
 import {
   err,
+  linkPath,
   nodeTypesOf,
   ok,
+  waypointIndexAt,
   zoneKindsOf,
   type AnchorEnd,
   type Diagram,
@@ -47,6 +49,7 @@ import {
   type PasteError,
 } from './editor-clipboard';
 import { EditorHistory } from './editor-history';
+import { linksAfterMove, withWaypoints } from './editor-waypoints';
 import { withZoneParents, zonesContaining } from './zone-geometry';
 
 export type SaveStatus = 'saved' | 'saving' | 'unsaved' | 'error';
@@ -132,7 +135,10 @@ function existingIds({ nodes, links, zones }: Elements, ids: readonly string[]):
 
 const RECT_KEYS = ['x', 'y', 'width', 'height'] as const;
 
-/** Applique une disposition au schéma ; le même schéma est rendu quand rien ne bouge. */
+/**
+ * Applique une disposition au schéma ; le même schéma est rendu quand rien ne bouge. Les points de passage, choisis pour les
+ * anciennes positions, sont effacés.
+ */
 function withLayout(diagram: Diagram, { positions, zoneRects }: LayoutResult): Diagram {
   let changed = false;
   const nodes = diagram.nodes.map((node) => {
@@ -148,7 +154,12 @@ function withLayout(diagram: Diagram, { positions, zoneRects }: LayoutResult): D
     changed = true;
     return { ...zone, rect: { x: rect.x, y: rect.y, width: rect.width, height: rect.height } };
   });
-  return changed ? { ...diagram, nodes, zones: withZoneParents(zones) } : diagram;
+  const links = diagram.links.map((link) => {
+    if (!link.waypoints) return link;
+    changed = true;
+    return withWaypoints(link, []);
+  });
+  return changed ? { ...diagram, nodes, links, zones: withZoneParents(zones) } : diagram;
 }
 
 const fieldsByType = {
@@ -322,7 +333,7 @@ export class EditorViewModel extends ViewModel<EditorSnapshot> {
    * annulable. Des déplacements successifs des mêmes éléments restent une seule étape.
    */
   moveElements(moves: Moves): void {
-    const { nodes, zones } = this.getSnapshot();
+    const { nodes, links, zones } = this.getSnapshot();
     if (![...nodes, ...zones].some(({ id }) => moves[id])) {
       this.#history.endMove();
       return;
@@ -344,7 +355,11 @@ export class EditorViewModel extends ViewModel<EditorSnapshot> {
     });
     if (!changed) return;
     this.#commit(
-      { nodes: movedNodes, zones: withZoneParents(movedZones) },
+      {
+        nodes: movedNodes,
+        links: linksAfterMove(links, nodes, moves),
+        zones: withZoneParents(movedZones),
+      },
       Object.keys(moves).sort().join(' '),
     );
   }
@@ -435,6 +450,64 @@ export class EditorViewModel extends ViewModel<EditorSnapshot> {
     ) {
       this.#commit({ links: links.with(index, updated) });
     }
+  }
+
+  /** Fait passer le lien par `point`, inséré au rang `index` (annulable). */
+  addWaypoint(linkId: string, index: number, point: Point): void {
+    this.#history.endMove();
+    this.#bend(linkId, (waypoints) => waypoints.toSpliced(index, 0, { x: point.x, y: point.y }));
+  }
+
+  /** Ajoute un point au milieu du plus long tronçon, sans changer le tracé : utile au clavier. */
+  insertWaypoint(linkId: string): void {
+    const { links, nodes } = this.getSnapshot();
+    const link = links.find(({ id }) => id === linkId);
+    const from = nodes.find(({ id }) => id === link?.from);
+    const to = nodes.find(({ id }) => id === link?.to);
+    if (!link || !from || !to) return;
+    const { label } = linkPath(link, from, to);
+    this.addWaypoint(linkId, waypointIndexAt(link, from, to, label), label);
+  }
+
+  /** Des déplacements successifs du même point forment une seule étape annulable. */
+  moveWaypoint(linkId: string, index: number, point: Point): void {
+    this.#bend(
+      linkId,
+      (waypoints) => {
+        const current = waypoints[index];
+        if (!current || (current.x === point.x && current.y === point.y)) return waypoints;
+        return waypoints.with(index, { x: point.x, y: point.y });
+      },
+      `${linkId}#${index}`,
+    );
+  }
+
+  removeWaypoint(linkId: string, index: number): void {
+    this.#history.endMove();
+    this.#bend(linkId, (waypoints) =>
+      waypoints[index] ? waypoints.toSpliced(index, 1) : waypoints,
+    );
+  }
+
+  /** Rend au lien son parcours automatique. */
+  resetWaypoints(linkId: string): void {
+    this.#history.endMove();
+    this.#bend(linkId, (waypoints) => (waypoints.length > 0 ? [] : waypoints));
+  }
+
+  #bend(
+    linkId: string,
+    change: (waypoints: readonly Point[]) => readonly Point[],
+    movingId?: string,
+  ): void {
+    const { links } = this.getSnapshot();
+    const index = links.findIndex(({ id }) => id === linkId);
+    const link = links[index];
+    if (!link) return;
+    const current = link.waypoints ?? [];
+    const waypoints = change(current);
+    if (waypoints === current) return;
+    this.#commit({ links: links.with(index, withWaypoints(link, waypoints)) }, movingId);
   }
 
   addZone(kind: ZoneKind, rect: Rect): Result<string, 'ZONE_KIND_NOT_IN_VIEW'> {

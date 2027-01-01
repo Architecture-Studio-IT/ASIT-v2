@@ -9,7 +9,10 @@ export type JsonObject = Readonly<Record<string, unknown>>;
 export type ProjectMigration = (project: JsonObject) => JsonObject;
 
 /** L'élément d'indice i fait passer de la version i + 1 à la version i + 2 : ajouter à la fin, ne rien retirer. */
-export const PROJECT_MIGRATIONS: readonly ProjectMigration[] = [];
+export const PROJECT_MIGRATIONS: readonly ProjectMigration[] = [
+  // 1 → 2 : points de passage facultatifs sur les liens (`waypoints`), rien à convertir.
+  (project) => project,
+];
 
 /**
  * Amène un projet à la version que produit la chaîne (nombre de migrations + 1). Un projet déjà à jour est rendu

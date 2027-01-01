@@ -1,5 +1,6 @@
 import type { EditorSnapshot, LinkPath } from '@asit/presenters';
 import { BaseEdge, type Edge, type EdgeProps } from '@xyflow/react';
+import type { PointerEvent } from 'react';
 import { messages } from '../i18n/messages.fr';
 export type FlowLink = Edge<
   {
@@ -8,6 +9,8 @@ export type FlowLink = Edge<
     path: LinkPath | undefined;
     missingProtocol: boolean;
     missingDirection: boolean;
+    /** Présent quand le lien est seul sélectionné : glisser le tracé ajoute un point de passage. */
+    onGrab?: ((event: PointerEvent) => void) | undefined;
   },
   'link'
 >;
@@ -32,7 +35,7 @@ export function Missing({ text }: { text: string }) {
 }
 export function LinkEdge({ data, markerStart, markerEnd }: Props) {
   if (!data?.path) return null;
-  const { link, missingProtocol, missingDirection } = data;
+  const { link, missingProtocol, missingDirection, onGrab } = data;
   const {
     path,
     label: { x, y },
@@ -49,8 +52,10 @@ export function LinkEdge({ data, markerStart, markerEnd }: Props) {
           strokeDasharray: link.style === 'dashed' ? '5 5' : undefined,
         }}
       />
+      {onGrab && <path className="link-grab nopan" d={path} onPointerDown={onGrab} />}
       <foreignObject x={x - 180} y={y - 16} width={360} height={32} className="link-label">
-        <span>
+        {/* Sur un lien court, l'étiquette couvre presque tout le tracé : elle sert aussi de prise. */}
+        <span {...(onGrab && { className: 'nopan', onPointerDown: onGrab })}>
           {missingProtocol ? <Missing text={messages.missingProtocol} /> : address}
           {missingDirection && <Missing text={messages.missingDirection} />}
         </span>

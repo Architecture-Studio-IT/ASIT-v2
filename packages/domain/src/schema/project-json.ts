@@ -95,8 +95,10 @@ const parseLink = (raw: unknown): DiagramLink | null => {
   const numbers = optionalFields(raw, ['port'], isInteger);
   if (!isString(id) || !isString(from) || !isString(to)) return null;
   if (!isOneOf(LINK_DIRECTIONS)(direction) || !isOneOf(LINK_STYLES)(style)) return null;
-  if (texts === null || numbers === null) return null;
-  return { id, from, to, ...texts, ...numbers, direction, style };
+  const waypoints = raw['waypoints'] === undefined ? [] : parseList(raw['waypoints'], parsePoint);
+  if (texts === null || numbers === null || waypoints === null) return null;
+  const bends = waypoints.length > 0 ? { waypoints } : {};
+  return { id, from, to, ...texts, ...numbers, direction, style, ...bends };
 };
 
 const parseZone = (raw: unknown): Zone | null => {
