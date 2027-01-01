@@ -1,6 +1,7 @@
 import { err, ok, type Result } from '../result';
 import type { Diagram, DiagramLink, DiagramNode, NodeAnchor, Point, Rect, Zone } from './diagram';
 import { CURRENT_SCHEMA_VERSION, type Hosting, type Project, type ProjectMeta } from './project';
+import { migrateProject, type JsonObject } from './project-migrations';
 import {
   ANCHOR_SIDES,
   LINK_DIRECTIONS,
@@ -12,7 +13,6 @@ import {
 
 export type ProjectParseError = 'INVALID_JSON' | 'INVALID_SHAPE' | 'SCHEMA_VERSION_UNSUPPORTED';
 
-type JsonObject = Readonly<Record<string, unknown>>;
 type Guard<T> = (value: unknown) => value is T;
 
 const isObject = (value: unknown): value is JsonObject =>
@@ -145,18 +145,18 @@ const parseJson = (text: string): Result<unknown, 'INVALID_JSON'> => {
 export const serializeProject = (project: Project): string => JSON.stringify(project, null, 2);
 
 /**
- * Lit un projet JSON en vérifiant sa forme (types, vocabulaire, version). La cohérence
- * (ids, liens, zones, hébergement) relève de `validateProject`.
+ * Lit un projet JSON : le migre vers la version courante, puis vérifie sa forme (types, vocabulaire).
+ * La cohérence (ids, liens, zones, hébergement) relève de `validateProject`.
  */
 export const parseProject = (text: string): Result<Project, ProjectParseError> => {
   const json = parseJson(text);
   if (!json.ok) return json;
-  const raw = json.value;
-  if (!isObject(raw)) return err('INVALID_SHAPE');
+  if (!isObject(json.value)) return err('INVALID_SHAPE');
+  const migrated = migrateProject(json.value);
+  if (!migrated.ok) return migrated;
+  const raw = migrated.value;
 
-  const { schemaVersion, id } = raw;
-  if (!isInteger(schemaVersion) || schemaVersion < 1) return err('INVALID_SHAPE');
-  if (schemaVersion !== CURRENT_SCHEMA_VERSION) return err('SCHEMA_VERSION_UNSUPPORTED');
+  const { id } = raw;
 
   const meta = parseMeta(raw['meta']);
   const network = parseDiagram(raw['network'], 'network');
@@ -171,5 +171,12 @@ export const parseProject = (text: string): Result<Project, ProjectParseError> =
   ) {
     return err('INVALID_SHAPE');
   }
-  return ok({ schemaVersion, id, meta, network, functional, hosting });
+  return ok({
+    schemaVersion: CURRENT_SCHEMA_VERSION,
+    id,
+    meta,
+    network,
+    functional,
+    hosting,
+  });
 };

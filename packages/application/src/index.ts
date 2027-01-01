@@ -6,6 +6,7 @@ export type {
   LayoutEngine,
   LayoutResult,
   PngRasterizer,
+  ProjectReadError,
   ProjectRepository,
   ProjectSummary,
   SvgRenderer,

@@ -39,6 +39,8 @@ describe('test-kit', () => {
     expect(await repository.get('a')).toEqual(ok(a));
     repository.corrupted.add('b');
     expect(await repository.get('b')).toEqual(err('PROJECT_CORRUPTED'));
+    repository.tooRecent.add('a');
+    expect(await repository.get('a')).toEqual(err('PROJECT_TOO_RECENT'));
     await repository.delete('a');
     expect(await repository.get('a')).toEqual(err('NOT_FOUND'));
     repository.failure = new Error('panne');

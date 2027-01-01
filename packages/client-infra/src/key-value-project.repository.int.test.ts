@@ -33,3 +33,17 @@ it('isole une entrée illisible sans perdre les autres projets', async () => {
   expect(await repository.list()).toContainEqual({ id: 'a', name: 'Agence', updatedAt });
   expect(await repository.get('a')).toEqual(ok(project));
 });
+
+it('refuse un projet d’une version plus récente sans jamais l’écraser', async () => {
+  const storage = fakeStorage();
+  const repository = new KeyValueProjectRepository(new WebKeyValueStore(storage));
+  await repository.save(project, updatedAt);
+  const future = JSON.stringify({ ...project, schemaVersion: project.schemaVersion + 1 });
+  storage.setItem('asit.project.a', future);
+  expect(await repository.get('a')).toEqual(err('PROJECT_TOO_RECENT'));
+  await expect(repository.save(project, '2027-01-01T10:00:00Z')).rejects.toThrow(
+    'PROJECT_TOO_RECENT',
+  );
+  expect(storage.getItem('asit.project.a')).toBe(future);
+  expect(await repository.list()).toEqual([{ id: 'a', name: 'Agence', updatedAt }]);
+});

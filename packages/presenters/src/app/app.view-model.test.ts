@@ -90,6 +90,7 @@ describe('AppViewModel', () => {
       status: 'ready',
       projects: [{ id: 'id-1', name: 'Agence', updatedAt: '2026-12-17T10:00:01.000Z' }],
       unreadable: [],
+      tooRecent: [],
     });
     await vm.projects.open('id-1');
     expect(vm.getSnapshot().editor?.getSnapshot().nodes).toHaveLength(1);

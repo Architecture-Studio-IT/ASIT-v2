@@ -34,9 +34,19 @@ const stored = (id: string, name: string) =>
 describe('ProjectsViewModel', () => {
   it('démarre en chargement puis affiche une liste vide', async () => {
     const { vm } = setup();
-    expect(vm.getSnapshot()).toEqual({ status: 'loading', projects: [], unreadable: [] });
+    expect(vm.getSnapshot()).toEqual({
+      status: 'loading',
+      projects: [],
+      unreadable: [],
+      tooRecent: [],
+    });
     await vm.load();
-    expect(vm.getSnapshot()).toEqual({ status: 'ready', projects: [], unreadable: [] });
+    expect(vm.getSnapshot()).toEqual({
+      status: 'ready',
+      projects: [],
+      unreadable: [],
+      tooRecent: [],
+    });
   });
 
   it('crée un projet, l’enregistre, l’ouvre et l’ajoute à la liste', async () => {
@@ -51,6 +61,7 @@ describe('ProjectsViewModel', () => {
       status: 'ready',
       projects: [{ id: 'p-1', name: 'Agence', updatedAt: '2026-12-17T10:00:00.000Z' }],
       unreadable: [],
+      tooRecent: [],
     });
   });
 
@@ -81,6 +92,7 @@ describe('ProjectsViewModel', () => {
         { id: 'p-1', name: 'Groupe Norvane', updatedAt: '2026-12-17T10:00:00.000Z' },
       ],
       unreadable: [],
+      tooRecent: [],
     });
   });
 
@@ -129,6 +141,24 @@ describe('ProjectsViewModel', () => {
     expect(vm.getSnapshot()).toMatchObject({ status: 'ready', errorCode: 'PROJECT_CORRUPTED' });
   });
 
+  it('distingue un projet trop récent d’un projet illisible et ne le modifie pas', async () => {
+    const { vm, repository, opened } = setup();
+    await repository.save(stored('a', 'Récent'), '2026-12-16T10:00:00.000Z');
+    repository.tooRecent.add('a');
+    await vm.load();
+    expect(vm.getSnapshot()).toMatchObject({
+      status: 'ready',
+      unreadable: [],
+      tooRecent: ['a'],
+      errorCode: 'PROJECT_TOO_RECENT',
+    });
+    await vm.open('a');
+    await vm.rename('a', 'Autre');
+    expect(opened).toEqual([]);
+    expect(repository.projects.get('a')?.meta.name).toBe('Récent');
+    expect(vm.getSnapshot().errorCode).toBe('PROJECT_TOO_RECENT');
+  });
+
   it('renomme un projet', async () => {
     const { vm, repository, clock } = setup();
     await repository.save(stored('a', 'Agence'), '2026-12-16T10:00:00.000Z');
@@ -168,6 +198,7 @@ describe('ProjectsViewModel', () => {
       status: 'error',
       projects: [],
       unreadable: [],
+      tooRecent: [],
       errorCode: 'LOAD_FAILED',
     });
   });

@@ -19,6 +19,7 @@ export const messages = {
     open: 'Ouvrir',
     remove: 'Supprimer',
     unreadable: 'Illisible',
+    tooRecent: 'Mise à jour d’ASIT requise',
     confirmRemove: (name: string) =>
       `Supprimer le projet « ${name} » ? Cette action est définitive.`,
     errors: {
@@ -29,6 +30,8 @@ export const messages = {
       NOT_FOUND: 'Ce projet est introuvable.',
       PROJECT_CORRUPTED:
         'Un projet enregistré est illisible : il ne peut pas être ouvert, mais vous pouvez le supprimer.',
+      PROJECT_TOO_RECENT:
+        'Un projet a été enregistré avec une version plus récente d’ASIT. Mettez ASIT à jour pour l’ouvrir : le projet n’a pas été modifié.',
     },
   },
   meta: {

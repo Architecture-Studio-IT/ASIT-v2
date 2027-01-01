@@ -110,4 +110,15 @@ describe('ProjectsScreen', () => {
     ).toBe(false);
     expect(screen.getByText('Illisible')).toBeTruthy();
   });
+
+  it('invite à mettre ASIT à jour pour un projet plus récent, sans permettre de l’ouvrir', async () => {
+    const { app, repository } = await setup(['Récent']);
+    repository.tooRecent.add('p-1');
+    await act(() => app.projects.load());
+    expect(screen.getByRole('alert').textContent).toContain('Mettez ASIT à jour');
+    expect(screen.getByText('Mise à jour d’ASIT requise')).toBeTruthy();
+    expect(screen.queryByText('Illisible')).toBeNull();
+    const open = screen.getByRole<HTMLButtonElement>('button', { name: 'Ouvrir « Récent »' });
+    expect(open.disabled).toBe(true);
+  });
 });

@@ -6,9 +6,13 @@ export interface ProjectSummary {
   readonly updatedAt: string;
 }
 
+/** `PROJECT_TOO_RECENT` : enregistré par une version plus récente d'ASIT, intact mais illisible ici. */
+export type ProjectReadError = 'NOT_FOUND' | 'PROJECT_CORRUPTED' | 'PROJECT_TOO_RECENT';
+
 export interface ProjectRepository {
   list(): Promise<ProjectSummary[]>;
-  get(id: string): Promise<Result<Project, 'NOT_FOUND' | 'PROJECT_CORRUPTED'>>;
+  get(id: string): Promise<Result<Project, ProjectReadError>>;
+  /** Rejette si l'entrée existante vient d'une version plus récente d'ASIT : elle n'est jamais écrasée. */
   save(project: Project, updatedAt: string): Promise<void>;
   delete(id: string): Promise<void>;
 }
