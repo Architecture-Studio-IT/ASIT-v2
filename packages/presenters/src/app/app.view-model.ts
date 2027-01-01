@@ -16,6 +16,7 @@ import {
 } from '@asit/application';
 import type { Project } from '@asit/domain';
 import type { Scheduler } from '../core/scheduler';
+import { EditorClipboard } from '../editor/editor-clipboard';
 import { EditorViewModel } from '../editor/editor.view-model';
 import { ProjectsViewModel } from '../projects/projects.view-model';
 import { ViewModel } from '../core/view-model';
@@ -49,6 +50,7 @@ export class AppViewModel extends ViewModel<AppSnapshot> {
   readonly projects: ProjectsViewModel;
   readonly #saveProject: SaveProjectUseCase;
   readonly #exportDiagram: ExportDiagramUseCase;
+  readonly #clipboard = new EditorClipboard();
 
   constructor(private readonly deps: AppDependencies) {
     super({ platform: deps.platform, screen: 'projects', projectId: null });
@@ -80,6 +82,7 @@ export class AppViewModel extends ViewModel<AppSnapshot> {
       exportDiagram: this.#exportDiagram,
       layoutEngine: this.deps.layoutEngine,
       scheduler: this.deps.scheduler,
+      clipboard: this.#clipboard,
     });
     this.setState({ platform: current.platform, screen: 'editor', projectId: project.id, editor });
   }

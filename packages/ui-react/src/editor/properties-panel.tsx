@@ -122,7 +122,11 @@ export function PropertiesPanel({
           )}
         </>
       ) : (
-        <p>{messages.empty}</p>
+        <p>
+          {state.selection.length > 1
+            ? messages.multiSelection(state.selection.length)
+            : messages.empty}
+        </p>
       )}
     </section>
   );

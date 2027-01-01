@@ -8,11 +8,14 @@ import {
   ReactFlow,
   ReactFlowProvider,
   getSmoothStepPath,
+  useKeyPress,
   useReactFlow,
   useUpdateNodeInternals,
   type ConnectionLineComponentProps,
+  type EdgeChange,
   type InternalNode,
   type Node,
+  type NodeChange,
   type NodeProps,
   type XYPosition,
 } from '@xyflow/react';
@@ -28,6 +31,7 @@ import {
 import { NodeCard, type DiagramNode } from './node-card';
 import { PalettePanel, dragType, zoneKinds } from './palette-panel';
 import { LinkEdge, type FlowLink } from './link-edge';
+import { useShortcuts } from './shortcuts';
 import { ZoneNode, type FlowZone, type Zone } from './zone-node';
 
 type Card = Node<{ node: DiagramNode }, 'card'>;
@@ -117,7 +121,14 @@ const fitViewOptions = { maxZoom: 1 };
 const minZoom = 0.1;
 // DEC-0050 : le modèle stocke le centre, React Flow déplace le coin supérieur gauche.
 const centerOf = ({ x, y }: XYPosition) => ({ x: x + width / 2, y: y + height / 2 });
-type Props = { editor: EditorViewModel; state: EditorSnapshot };
+// Ctrl (ou Cmd) et Maj ajoutent à la sélection ou en retirent ; Maj + glisser sur le fond trace un cadre.
+const multiSelectionKeys = ['Control', 'Meta', 'Shift'];
+type Props = {
+  editor: EditorViewModel;
+  state: EditorSnapshot;
+  shortcutsEnabled: boolean;
+  onHelp: () => void;
+};
 export function DiagramCanvas(props: Props) {
   return (
     <ReactFlowProvider>
@@ -125,10 +136,10 @@ export function DiagramCanvas(props: Props) {
     </ReactFlowProvider>
   );
 }
-function Workspace({ editor, state }: Props) {
+function Workspace({ editor, state, shortcutsEnabled, onHelp }: Props) {
   const canvas = useRef<HTMLElement>(null);
   const { screenToFlowPosition, fitView } = useReactFlow();
-  const [drag, setDrag] = useState<FlowNode>();
+  const [drag, setDrag] = useState<Readonly<Record<string, XYPosition>>>({});
   const [resize, setResize] = useState<{ id: string; rect: Zone['rect'] }>();
   // Un projet rouvert (dont l'exemple) est cadré à l'ouverture ; un schéma vide garde la vue par défaut.
   const [fitOnOpen] = useState(() => state.nodes.length + state.zones.length > 0);
@@ -139,6 +150,17 @@ function Workspace({ editor, state }: Props) {
     fitRequest.current = state.fitRequest;
     void fitView(fitViewOptions);
   }, [state.fitRequest, fitView]);
+  // Le cadre ne part que du fond : la touche de React Flow le démarrerait aussi sur un élément (Maj + clic).
+  const framing = useKeyPress('Shift');
+  function visibleCenter() {
+    const bounds = canvas.current?.getBoundingClientRect();
+    if (!bounds) return undefined;
+    return screenToFlowPosition({
+      x: bounds.left + bounds.width / 2,
+      y: bounds.top + bounds.height / 2,
+    });
+  }
+  useShortcuts({ editor, center: visibleCenter, openHelp: onHelp }, shortcutsEnabled);
   const zones: FlowZone[] = state.zones.map((zone) => {
     const rect = resize?.id === zone.id ? resize.rect : zone.rect;
     return {
@@ -149,7 +171,7 @@ function Workspace({ editor, state }: Props) {
       selected: state.selection.includes(zone.id),
       ariaLabel: zone.label,
       ariaRole: 'group',
-      position: drag?.id === zone.id ? drag.position : { x: rect.x, y: rect.y },
+      position: drag[zone.id] ?? { x: rect.x, y: rect.y },
       width: rect.width,
       height: rect.height,
       data: {
@@ -185,18 +207,39 @@ function Workspace({ editor, state }: Props) {
     width,
     height,
     data: { node },
-    position:
-      drag?.id === node.id
-        ? drag.position
-        : { x: node.position.x - width / 2, y: node.position.y - height / 2 },
+    position: drag[node.id] ?? {
+      x: node.position.x - width / 2,
+      y: node.position.y - height / 2,
+    },
     selected: state.selection.includes(node.id),
     ariaLabel: node.label,
     ariaRole: 'group',
   }));
-  function move(id: string, position: XYPosition) {
-    const zone = state.zones.find((z) => z.id === id);
-    if (zone) editor.moveZone(id, { ...zone.rect, ...position });
-    else editor.moveNode(id, centerOf(position));
+  function move(moved: readonly { id: string; position: XYPosition }[]) {
+    const isZone = (id: string) => state.zones.some((zone) => zone.id === id);
+    editor.moveElements(
+      Object.fromEntries(
+        moved.map(({ id, position }) => [id, isZone(id) ? position : centerOf(position)]),
+      ),
+    );
+  }
+  const dragTo = (dragged: readonly FlowNode[]) =>
+    setDrag(Object.fromEntries(dragged.map(({ id, position }) => [id, position])));
+  function drop(dragged: readonly FlowNode[]) {
+    setDrag({});
+    move(dragged);
+  }
+  /** Applique les changements de sélection de React Flow, qui ne transmet que les différences. */
+  function applySelection(changes: Iterable<NodeChange<FlowNode> | EdgeChange<FlowLink>>) {
+    const current = editor.getSnapshot().selection;
+    const next = new Set(current);
+    for (const change of changes) {
+      if (change.type !== 'select') continue;
+      if (change.selected) next.add(change.id);
+      else next.delete(change.id);
+    }
+    if (next.size !== current.length || current.some((id) => !next.has(id)))
+      editor.select([...next]);
   }
   function add(type: DiagramNode['type'] | Zone['kind'], drop?: XYPosition) {
     const bounds = canvas.current?.getBoundingClientRect();
@@ -283,36 +326,38 @@ function Workspace({ editor, state }: Props) {
             const anchor = anchorOn(fromNode, drop);
             if (anchor) editor.moveAnchor(fromNode.id, fromHandle.type, anchor);
           }}
-          onEdgesChange={(changes) => {
-            for (const change of changes)
-              if (change.type === 'select' && change.selected) editor.select([change.id]);
-          }}
+          onEdgesChange={applySelection}
           onPaneClick={() => editor.select([])}
           nodeTypes={nodeTypes}
           nodeDragThreshold={0}
           snapToGrid
           snapGrid={[grid, grid]}
           deleteKeyCode={null}
-          multiSelectionKeyCode={null}
+          multiSelectionKeyCode={multiSelectionKeys}
+          selectionKeyCode={null}
+          selectionOnDrag={framing}
+          panOnDrag={!framing}
           ariaLabelConfig={messages.flow}
-          onNodesChange={(changes) => {
-            for (const change of changes) {
-              if (change.type === 'select' && change.selected) editor.select([change.id]);
-              if (
-                change.type === 'position' &&
-                change.position &&
-                change.dragging === undefined &&
-                ![...changes].some((c) => c.type === 'dimensions')
-              )
-                move(change.id, change.position);
-            }
+          onNodesChange={(changeset) => {
+            const changes = [...changeset];
+            applySelection(changes);
+            // Déplacement au clavier ; un redimensionnement de zone passe par `moveZone`.
+            if (changes.some((change) => change.type === 'dimensions')) return;
+            const moved = changes.flatMap((change) =>
+              change.type === 'position' && change.position && change.dragging === undefined
+                ? [{ id: change.id, position: change.position }]
+                : [],
+            );
+            if (moved.length) move(moved);
           }}
-          onNodeDragStart={(_, node) => editor.select([node.id])}
-          onNodeDrag={(_, node) => setDrag(node)}
-          onNodeDragStop={(_, node) => {
-            setDrag(undefined);
-            move(node.id, node.position);
+          // React Flow a déjà transmis la sélection : chaque glisser ouvre seulement une nouvelle étape annulable.
+          onNodeDragStart={() => editor.select(editor.getSnapshot().selection)}
+          onNodeClick={(event, node) => {
+            // Un simple clic dans une sélection multiple ne garde que l'élément cliqué.
+            if (!event.ctrlKey && !event.metaKey && !event.shiftKey) editor.select([node.id]);
           }}
+          onNodeDrag={(_, _node, dragged) => dragTo(dragged)}
+          onNodeDragStop={(_, _node, dragged) => drop(dragged)}
         >
           <Background gap={grid} size={1.2} />
           <Controls showInteractive={false} />

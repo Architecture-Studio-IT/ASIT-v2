@@ -29,6 +29,14 @@ import {
 } from '@asit/domain';
 import type { Scheduler } from '../core/scheduler';
 import { ViewModel } from '../core/view-model';
+import {
+  cloneElements,
+  COPY_OFFSET,
+  EditorClipboard,
+  pickElements,
+  type Elements,
+  type PasteError,
+} from './editor-clipboard';
 import { EditorHistory } from './editor-history';
 import { withZoneParents, zonesContaining } from './zone-geometry';
 
@@ -51,6 +59,8 @@ export interface EditorSnapshot extends Pick<Diagram, 'nodes' | 'links' | 'zones
    * L'UI recadre la vue sur le schéma à chaque changement de valeur.
    */
   readonly fitRequest: number;
+  /** Vrai quand le dernier collage a été refusé : les éléments copiés viennent de l'autre vue. */
+  readonly pasteRefused: boolean;
   readonly activeView: DiagramView;
   readonly selection: readonly string[];
   readonly palette: readonly NodeType[];
@@ -84,8 +94,6 @@ export type LinkPatch = Partial<
 > & { readonly port?: string | number };
 export type ZonePatch = Partial<Pick<Zone, 'label' | 'cidr' | 'vlanId'>>;
 export type MetaPatch = Partial<Pick<ProjectMeta, 'title' | 'version' | 'author'>>;
-
-type Elements = Pick<Diagram, 'nodes' | 'links' | 'zones'>;
 
 interface SaveState {
   /** Dernière version du projet enregistrée (ou ouverte). */
@@ -152,6 +160,7 @@ function snapshot(
   exportState: ExportState,
   layoutStatus: LayoutStatus,
   fitRequest: number,
+  pasteRefused: boolean,
   activeView: DiagramView,
   selection: readonly string[],
 ): EditorSnapshot {
@@ -170,6 +179,7 @@ function snapshot(
     exportedFileName: exportState.exportedFileName,
     layoutStatus,
     fitRequest,
+    pasteRefused,
     selectedNode,
     fields: selectedNode ? fieldsByType[selectedNode.type] : [],
     activeView,
@@ -205,10 +215,12 @@ export class EditorViewModel extends ViewModel<EditorSnapshot> {
   readonly #exportDiagram: ExportDiagramUseCase;
   readonly #layoutEngine: LayoutEngine;
   readonly #scheduler: Scheduler;
+  readonly #clipboard: EditorClipboard;
   #save: SaveState;
   #export: ExportState = IDLE_EXPORT;
   #layoutStatus: LayoutStatus = 'idle';
   #fitRequest = 0;
+  #pasteRefused = false;
   #saveQueue: Promise<void> = Promise.resolve();
   #cancelScheduledSave: (() => void) | undefined;
 
@@ -219,6 +231,7 @@ export class EditorViewModel extends ViewModel<EditorSnapshot> {
     exportDiagram,
     layoutEngine,
     scheduler,
+    clipboard = new EditorClipboard(),
   }: {
     project: Project;
     ids: IdGenerator;
@@ -226,16 +239,19 @@ export class EditorViewModel extends ViewModel<EditorSnapshot> {
     exportDiagram: ExportDiagramUseCase;
     layoutEngine: LayoutEngine;
     scheduler: Scheduler;
+    /** Partagé entre les éditeurs pour copier d'un projet à l'autre. */
+    clipboard?: EditorClipboard;
   }) {
     const history = new EditorHistory(project);
     const save = { saved: project, saving: false, failed: false };
-    super(snapshot(history, save, IDLE_EXPORT, 'idle', 0, 'network', []));
+    super(snapshot(history, save, IDLE_EXPORT, 'idle', 0, false, 'network', []));
     this.#ids = ids;
     this.#history = history;
     this.#saveProject = saveProject;
     this.#exportDiagram = exportDiagram;
     this.#layoutEngine = layoutEngine;
     this.#scheduler = scheduler;
+    this.#clipboard = clipboard;
     this.#save = save;
   }
 
@@ -246,6 +262,7 @@ export class EditorViewModel extends ViewModel<EditorSnapshot> {
   setActiveView(view: DiagramView): void {
     this.#history.endMove();
     if (view === this.getSnapshot().activeView) return;
+    this.#pasteRefused = false;
     this.setState(this.#snapshot(view, []));
   }
 
@@ -281,15 +298,39 @@ export class EditorViewModel extends ViewModel<EditorSnapshot> {
   }
 
   moveNode(id: string, position: Point): void {
-    const { nodes } = this.getSnapshot();
-    const index = nodes.findIndex((item) => item.id === id);
-    const node = nodes[index];
-    if (!node) {
+    this.moveElements({ [id]: position });
+  }
+
+  /**
+   * Déplace ensemble des nœuds (position du centre) et des zones (coin supérieur gauche), en une seule étape
+   * annulable. Des déplacements successifs des mêmes éléments restent une seule étape.
+   */
+  moveElements(moves: Readonly<Record<string, Point>>): void {
+    const { nodes, zones } = this.getSnapshot();
+    if (![...nodes, ...zones].some(({ id }) => moves[id])) {
       this.#history.endMove();
       return;
     }
-    if (node.position.x === position.x && node.position.y === position.y) return;
-    this.#commit({ nodes: nodes.with(index, { ...node, position: { ...position } }) }, id);
+    let changed = false;
+    const target = (id: string, from: Point): Point | undefined => {
+      const to = moves[id];
+      if (!to || (to.x === from.x && to.y === from.y)) return undefined;
+      changed = true;
+      return { x: to.x, y: to.y };
+    };
+    const movedNodes = nodes.map((node) => {
+      const position = target(node.id, node.position);
+      return position ? { ...node, position } : node;
+    });
+    const movedZones = zones.map((zone) => {
+      const corner = target(zone.id, zone.rect);
+      return corner ? { ...zone, rect: { ...zone.rect, ...corner } } : zone;
+    });
+    if (!changed) return;
+    this.#commit(
+      { nodes: movedNodes, zones: withZoneParents(movedZones) },
+      Object.keys(moves).sort().join(' '),
+    );
   }
 
   /** Place le point de départ (`source`) ou d'arrivée (`target`) des liens sur le contour du nœud. */
@@ -429,7 +470,54 @@ export class EditorViewModel extends ViewModel<EditorSnapshot> {
     this.#history.endMove();
     const state = this.getSnapshot();
     const selection = existingIds(state, ids);
+    this.#pasteRefused = false;
     this.setState(this.#snapshot(state.activeView, selection));
+  }
+
+  selectAll(): void {
+    const { nodes, links, zones } = this.getSnapshot();
+    this.select([...nodes, ...links, ...zones].map(({ id }) => id));
+  }
+
+  /** Copie la sélection ; sans nœud ni zone sélectionné, le presse-papiers garde son contenu. */
+  copySelection(): boolean {
+    this.#history.endMove();
+    const state = this.getSnapshot();
+    const elements = pickElements(state, state.selection);
+    if (!elements) return false;
+    this.#clipboard.write({ projectId: this.getProject().id, view: state.activeView, elements });
+    return true;
+  }
+
+  cutSelection(): void {
+    if (this.copySelection()) this.deleteSelection();
+  }
+
+  /** Colle dans la vue active et sélectionne les copies. `center` : centre visible du canevas. */
+  paste(center?: Point): Result<void, PasteError> {
+    this.#history.endMove();
+    const state = this.getSnapshot();
+    const pasted = this.#clipboard.read(
+      { projectId: this.getProject().id, view: state.activeView, diagram: state, center },
+      () => this.#ids.next(),
+    );
+    if (typeof pasted === 'string') {
+      this.#pasteRefused = pasted === 'CLIPBOARD_OTHER_VIEW';
+      this.setState(this.#snapshot(state.activeView, state.selection));
+      return err(pasted);
+    }
+    this.#insert(pasted);
+    return ok(undefined);
+  }
+
+  /** Duplique la sélection à côté d'elle-même, sans toucher au presse-papiers. */
+  duplicateSelection(): void {
+    this.#history.endMove();
+    const state = this.getSnapshot();
+    const elements = pickElements(state, state.selection);
+    if (!elements) return;
+    const by = { x: COPY_OFFSET, y: COPY_OFFSET };
+    this.#insert(cloneElements(elements, by, () => this.#ids.next()));
   }
 
   deleteSelection(): void {
@@ -561,6 +649,7 @@ export class EditorViewModel extends ViewModel<EditorSnapshot> {
       this.#export,
       this.#layoutStatus,
       this.#fitRequest,
+      this.#pasteRefused,
       activeView,
       selection,
     );
@@ -568,6 +657,7 @@ export class EditorViewModel extends ViewModel<EditorSnapshot> {
 
   /** Publie un changement validé du projet et planifie son enregistrement automatique. */
   #changed(activeView: DiagramView, selection: readonly string[]): void {
+    this.#pasteRefused = false;
     this.setState(this.#snapshot(activeView, selection));
     this.#cancelScheduledSave?.();
     this.#cancelScheduledSave = this.#scheduler.schedule(() => {
@@ -582,6 +672,24 @@ export class EditorViewModel extends ViewModel<EditorSnapshot> {
     const diagram = { ...project[activeView], ...changes };
     this.#history.commit({ ...project, [activeView]: diagram }, movingId);
     this.#changed(activeView, selection);
+  }
+
+  /** Ajoute des éléments à la vue active en une étape et les sélectionne. */
+  #insert(added: Elements): void {
+    const project = this.getProject();
+    const { activeView } = this.getSnapshot();
+    const { nodes, links, zones } = project[activeView];
+    const diagram = {
+      view: activeView,
+      nodes: [...nodes, ...added.nodes],
+      links: [...links, ...added.links],
+      zones: withZoneParents([...zones, ...added.zones]),
+    };
+    this.#history.commit({ ...project, [activeView]: diagram });
+    this.#changed(
+      activeView,
+      [...added.nodes, ...added.links, ...added.zones].map(({ id }) => id),
+    );
   }
 
   #restore(): void {

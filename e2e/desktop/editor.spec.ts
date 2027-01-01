@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { AppShellPage } from '../pages/app-shell.page';
+import { EditorPage } from '../pages/editor.page';
 import { ProjectsPage } from '../pages/projects.page';
 
 const require = createRequire(import.meta.url);
@@ -123,6 +124,41 @@ test('un projet d’une version future invite à mettre ASIT à jour et reste in
     await expect(projects.emptyMessage).toBeVisible();
     const raw = await projects.seedFutureProject('Futur');
     await projects.expectFutureProjectRefused('Futur', raw);
+  } finally {
+    await app.close();
+  }
+});
+
+test('copie au clavier une sélection d’un projet à l’autre', async () => {
+  const app = await launch();
+  try {
+    const page = await app.firstWindow();
+    const editor = new EditorPage(page);
+    const create = async (name: string) => {
+      await page.getByLabel('Nom').fill(name);
+      await page.getByRole('button', { name: 'Créer le projet' }).click();
+    };
+    await create('Projet source');
+    for (const name of ['A', 'B']) await editor.addNode('Serveur', name);
+    await editor
+      .node('A')
+      .locator('.react-flow__handle.source')
+      .dragTo(editor.node('B').locator('.react-flow__handle.target'));
+    await page.keyboard.press('Control+a');
+    await expect(editor.selected).toHaveCount(2);
+    await page.keyboard.press('Control+c');
+    await page.keyboard.press('Control+v');
+    await expect(editor.networkNodes).toHaveCount(4);
+    await page.keyboard.press('Control+z');
+    await expect(editor.networkNodes).toHaveCount(2);
+
+    await editor.backButton.click();
+    await create('Projet cible');
+    await page.keyboard.press('Control+v');
+    await expect(editor.networkNodes).toHaveCount(2);
+    await expect(editor.canvas.locator('.react-flow__edge')).toHaveCount(1);
+    await page.keyboard.press('?');
+    await expect(page.getByRole('dialog', { name: 'Raccourcis clavier' })).toBeVisible();
   } finally {
     await app.close();
   }

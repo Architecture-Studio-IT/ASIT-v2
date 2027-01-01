@@ -42,6 +42,11 @@ export class EditorPage {
     return this.page.getByRole('group', { name: label, exact: true });
   }
 
+  /** Éléments du schéma (nœuds et zones) actuellement sélectionnés. */
+  get selected(): Locator {
+    return this.canvas.locator('.react-flow__node.selected');
+  }
+
   viewTab(view: DiagramView): Locator {
     return this.page.getByRole('tab', { name: view, exact: true });
   }

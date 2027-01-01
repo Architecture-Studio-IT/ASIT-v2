@@ -1,10 +1,12 @@
 import type { EditorViewModel } from '@asit/presenters';
+import { useState } from 'react';
 import { useViewModel } from '../bindings/use-view-model';
 import { messages } from '../i18n/messages.fr';
 import { DiagramCanvas } from './diagram-canvas';
 import { ExportMenu } from './export-menu';
 import { MetaForm } from './meta-form';
 import { PropertiesPanel } from './properties-panel';
+import { ShortcutsHelp } from './shortcuts-help';
 import { ViewSwitcher } from './view-switcher';
 export function EditorScreen({
   editor,
@@ -14,21 +16,9 @@ export function EditorScreen({
   onClose: () => void;
 }) {
   const state = useViewModel(editor);
+  const [helpOpen, setHelpOpen] = useState(false);
   return (
-    <div
-      className="editor"
-      onKeyDown={(e) => {
-        if (
-          e.key === 'Delete' &&
-          !(
-            e.target instanceof HTMLInputElement ||
-            e.target instanceof HTMLTextAreaElement ||
-            e.target instanceof HTMLSelectElement
-          )
-        )
-          editor.deleteSelection();
-      }}
-    >
+    <div className="editor">
       <div className="toolbar">
         <button onClick={onClose}>
           <svg aria-hidden="true" viewBox="0 0 24 24">
@@ -68,14 +58,33 @@ export function EditorScreen({
             {messages.layout.failed}
           </p>
         )}
+        {state.pasteRefused && (
+          <p className="layout-status" role="alert">
+            {messages.pasteRefused}
+          </p>
+        )}
         <ExportMenu state={state} onExport={(format) => void editor.exportActiveView(format)} />
+        <button
+          aria-label={messages.shortcuts.title}
+          title={messages.shortcuts.title}
+          onClick={() => setHelpOpen(true)}
+        >
+          ?
+        </button>
       </div>
       {/* Un canevas par vue : chaque schéma garde son propre cadrage à l'ouverture. */}
-      <DiagramCanvas key={state.activeView} editor={editor} state={state} />
+      <DiagramCanvas
+        key={state.activeView}
+        editor={editor}
+        state={state}
+        shortcutsEnabled={!helpOpen}
+        onHelp={() => setHelpOpen(true)}
+      />
       <div className="side">
         <PropertiesPanel state={state} editor={editor} />
         <MetaForm meta={state.meta} onUpdate={(patch) => editor.updateMeta(patch)} />
       </div>
+      {helpOpen && <ShortcutsHelp onClose={() => setHelpOpen(false)} />}
     </div>
   );
 }
