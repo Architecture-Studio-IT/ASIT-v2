@@ -8,6 +8,12 @@ export interface FlowPosition {
   readonly y: number;
 }
 
+export interface LinkTrace {
+  readonly path: string;
+  readonly label: readonly number[];
+}
+const byPath = (a: LinkTrace, b: LinkTrace) => a.path.localeCompare(b.path);
+
 /** Page object de l'éditeur : palette, canevas, onglets de vue, propriétés et export. */
 export class EditorPage {
   readonly palette: Locator;
@@ -112,6 +118,61 @@ export class EditorPage {
   async switchView(view: DiagramView): Promise<void> {
     await this.viewTab(view).click();
     await expect(this.viewTab(view)).toHaveAttribute('aria-selected', 'true');
+  }
+
+  private source(label: string): Locator {
+    return this.node(label).locator('.react-flow__handle.source');
+  }
+
+  /** Ajoute « A » et « B », reliés par un flux HTTPS. */
+  async linkedPair(): Promise<void> {
+    await this.addNode('Serveur', 'A');
+    await this.addNode('Routeur', 'B');
+    await this.source('A').dragTo(this.node('B').locator('.react-flow__handle.target'));
+    await this.page.getByLabel('Protocole').fill('HTTPS');
+  }
+
+  /** Fait glisser le point de départ d'un élément au milieu de son bord droit. */
+  async moveSourceToRight(label: string): Promise<void> {
+    const card = await this.node(label).boundingBox();
+    if (!card) throw new Error('Carte absente');
+    await this.source(label).hover();
+    await this.page.mouse.down();
+    await this.page.mouse.move(card.x + card.width + 6, card.y + card.height / 2, { steps: 10 });
+    await this.page.mouse.up();
+    await expect(this.source(label)).toHaveClass(/react-flow__handle-right/);
+  }
+
+  /** Tracé et centre de l'étiquette de chaque lien, tels qu'affichés par l'éditeur. */
+  async editorLinks(): Promise<LinkTrace[]> {
+    const links = await this.canvas.locator('.react-flow__edge').evaluateAll((edges) =>
+      edges.map((edge) => {
+        const label = edge.querySelector('foreignObject');
+        const value = (name: string) => Number(label?.getAttribute(name));
+        return {
+          path: edge.querySelector('.react-flow__edge-path')?.getAttribute('d') ?? '',
+          label: [value('x') + value('width') / 2, value('y') + value('height') / 2],
+        };
+      }),
+    );
+    return links.sort(byPath);
+  }
+
+  /** Les mêmes informations, relues dans un fichier SVG exporté. */
+  async exportedLinks(svg: string): Promise<LinkTrace[]> {
+    const links = await this.page.evaluate((source) => {
+      const document = new DOMParser().parseFromString(source, 'image/svg+xml');
+      return [...document.querySelectorAll('g.link')].map((link) => {
+        const id = link.getAttribute('data-link') ?? '';
+        const label = document.querySelector(`g.link-label[data-link="${id}"] rect`);
+        const value = (name: string) => Number(label?.getAttribute(name));
+        return {
+          path: link.querySelector('path')?.getAttribute('d') ?? '',
+          label: [value('x') + value('width') / 2, value('y') + value('height') / 2],
+        };
+      });
+    }, svg);
+    return links.sort(byPath);
   }
 
   async export(format: ExportFormat): Promise<{ download: Download; bytes: Buffer }> {

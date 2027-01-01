@@ -1,4 +1,12 @@
-import { NODE_SIZE, type EditorSnapshot, type EditorViewModel, type Guide } from '@asit/presenters';
+import {
+  anchorPoint,
+  DEFAULT_ANCHORS,
+  linkPath,
+  NODE_SIZE,
+  type EditorSnapshot,
+  type EditorViewModel,
+  type Guide,
+} from '@asit/presenters';
 import {
   Background,
   Controls,
@@ -22,13 +30,7 @@ import {
 } from '@xyflow/react';
 import { useEffect, useRef, useState } from 'react';
 import { messages } from '../i18n/messages.fr';
-import {
-  anchorNear,
-  anchorPoint,
-  defaultAnchors,
-  handlePositions,
-  type NodeAnchor,
-} from './anchor-geometry';
+import { anchorNear, handlePositions, type NodeAnchor } from './anchor-geometry';
 import { NodeCard, type DiagramNode } from './node-card';
 import { PalettePanel, dragType, zoneKinds } from './palette-panel';
 import { LinkEdge, type FlowLink } from './link-edge';
@@ -58,8 +60,8 @@ function AnchorHandle({ type, anchor }: { type: 'source' | 'target'; anchor: Nod
 
 function CardNode({ id, data: { node } }: NodeProps<Card>) {
   const updateNodeInternals = useUpdateNodeInternals();
-  const source = node.sourceAnchor ?? defaultAnchors.source;
-  const target = node.targetAnchor ?? defaultAnchors.target;
+  const source = node.sourceAnchor ?? DEFAULT_ANCHORS.source;
+  const target = node.targetAnchor ?? DEFAULT_ANCHORS.target;
   const placement = `${source.side}:${source.offset}|${target.side}:${target.offset}`;
   const measured = useRef(placement);
   // React Flow ne remesure les points de connexion qu'à la demande : les liens suivent ainsi le point déplacé.
@@ -97,7 +99,7 @@ function ConnectionLine({
   const anchor = fromNode.type === 'card' ? anchorOn(fromNode, { x: toX, y: toY }) : undefined;
   if (anchor) {
     const origin = fromNode.internals.positionAbsolute;
-    const point = anchorPoint(anchor, size);
+    const point = anchorPoint(anchor);
     return (
       <circle className="anchor-ghost" cx={origin.x + point.x} cy={origin.y + point.y} r={6} />
     );
@@ -205,6 +207,18 @@ function Workspace({ editor, state, shortcutsEnabled, onHelp }: Props) {
       },
     };
   });
+  // Pendant un déplacement, le tracé suit la position affichée des cartes.
+  const shown = new Map(
+    state.nodes.map((node) => [
+      node.id,
+      { ...node, position: drag?.moves[node.id] ?? node.position },
+    ]),
+  );
+  const pathOf = (link: EditorSnapshot['links'][number]) => {
+    const from = shown.get(link.from);
+    const to = shown.get(link.to);
+    return from && to ? linkPath(link, from, to) : undefined;
+  };
   const edges: FlowLink[] = state.links.map((link) => ({
     id: link.id,
     type: 'link',
@@ -215,6 +229,7 @@ function Workspace({ editor, state, shortcutsEnabled, onHelp }: Props) {
     markerEnd: arrow,
     data: {
       link,
+      path: pathOf(link),
       missingProtocol: state.completeness.linksWithoutProtocol.includes(link.id),
       missingDirection: state.completeness.linksWithoutDirection.includes(link.id),
     },
@@ -325,6 +340,8 @@ function Workspace({ editor, state, shortcutsEnabled, onHelp }: Props) {
           fitViewOptions={fitViewOptions}
           minZoom={minZoom}
           elevateNodesOnSelect={false}
+          // Un lien sélectionné reste sous les cartes : sa zone cliquable couvrirait leurs points de connexion.
+          elevateEdgesOnSelect={false}
           onConnect={({ source, target }) => {
             const added = editor.connect(source, target);
             if (added.ok) editor.select([added.value]);

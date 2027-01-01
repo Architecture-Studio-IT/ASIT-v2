@@ -1,7 +1,4 @@
-import type { Diagram, Point, Rect } from '@asit/domain';
-
-/** Encombrement d'un nœud dans l'éditeur ; sa position dans le modèle est son centre (DEC-0050). */
-export const NODE_SIZE = { width: 192, height: 64 } as const;
+import { NODE_SIZE, type Diagram, type Point, type Rect } from '@asit/domain';
 
 /** Écart maximal rattrapé par une ligne-guide : la moitié du pas de la grille, pour atteindre tout alignement. */
 const SNAP_DISTANCE = 8;

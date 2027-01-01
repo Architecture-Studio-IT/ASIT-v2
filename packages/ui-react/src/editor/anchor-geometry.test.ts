@@ -1,8 +1,8 @@
+import { anchorPoint, NODE_SIZE } from '@asit/presenters';
 import { describe, expect, it } from 'vitest';
-import { anchorNear, anchorPoint } from './anchor-geometry';
+import { anchorNear } from './anchor-geometry';
 
-const size = { width: 192, height: 64 };
-const near = (x: number, y: number) => anchorNear({ x, y }, size, 24, 16);
+const near = (x: number, y: number) => anchorNear({ x, y }, NODE_SIZE, 24, 16);
 
 describe('anchorNear', () => {
   it.each([
@@ -29,7 +29,7 @@ describe('anchorNear', () => {
 
   it('retrouve l’ancrage à partir de sa propre position', () => {
     const anchor = { side: 'right', offset: 0.75 } as const;
-    const { x, y } = anchorPoint(anchor, size);
+    const { x, y } = anchorPoint(anchor);
     expect(near(x, y)).toEqual(anchor);
   });
 });

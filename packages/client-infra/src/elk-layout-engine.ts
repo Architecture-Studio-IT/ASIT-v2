@@ -1,9 +1,15 @@
 import type { LayoutEngine, LayoutResult } from '@asit/application';
-import { err, ok, type Diagram, type Point, type Rect, type Result, type Zone } from '@asit/domain';
+import {
+  err,
+  NODE_SIZE,
+  ok,
+  type Diagram,
+  type Point,
+  type Rect,
+  type Result,
+  type Zone,
+} from '@asit/domain';
 import type { ELK, ElkExtendedEdge, ElkNode } from 'elkjs/lib/elk.bundled.js';
-
-/** Encombrement constant d'un nœud : carte de l'éditeur (192 px de large) et boîte SVG (80 px de haut). */
-export const LAYOUT_NODE_SIZE = { width: 192, height: 80 } as const;
 
 /** Taille d'une zone sans contenu : ELK ne la calcule que pour un nœud composé non vide. */
 const EMPTY_ZONE_SIZE = { width: 240, height: 160 } as const;
@@ -47,8 +53,8 @@ const originOf = ({ nodes, zones }: Diagram): Point =>
   topLeftOf([
     ...zones.map(({ rect }) => rect),
     ...nodes.map(({ position }) => ({
-      x: position.x - LAYOUT_NODE_SIZE.width / 2,
-      y: position.y - LAYOUT_NODE_SIZE.height / 2,
+      x: position.x - NODE_SIZE.width / 2,
+      y: position.y - NODE_SIZE.height / 2,
     })),
   ]);
 
@@ -78,8 +84,7 @@ function toElkGraph({ nodes, links, zones }: Diagram): ElkNode {
   };
 
   for (const [id, container] of containers) containerOf(id).children?.push(container);
-  for (const node of nodes)
-    containerOf(node.id).children?.push({ id: node.id, ...LAYOUT_NODE_SIZE });
+  for (const node of nodes) containerOf(node.id).children?.push({ id: node.id, ...NODE_SIZE });
   for (const container of containers.values())
     if (!container.children?.length) Object.assign(container, EMPTY_ZONE_SIZE);
   for (const link of links) {

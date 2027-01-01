@@ -1,26 +1,17 @@
-import type { EditorSnapshot } from '@asit/presenters';
-import { BaseEdge, getSmoothStepPath, type Edge, type EdgeProps } from '@xyflow/react';
+import type { EditorSnapshot, LinkPath } from '@asit/presenters';
+import { BaseEdge, type Edge, type EdgeProps } from '@xyflow/react';
 import { messages } from '../i18n/messages.fr';
 export type FlowLink = Edge<
   {
     link: EditorSnapshot['links'][number];
+    /** Tracé commun à l'éditeur et à l'export ; absent si une carte manque. */
+    path: LinkPath | undefined;
     missingProtocol: boolean;
     missingDirection: boolean;
   },
   'link'
 >;
-type Props = Pick<
-  EdgeProps<FlowLink>,
-  | 'sourceX'
-  | 'sourceY'
-  | 'targetX'
-  | 'targetY'
-  | 'sourcePosition'
-  | 'targetPosition'
-  | 'markerStart'
-  | 'markerEnd'
-  | 'data'
->;
+type Props = Pick<EdgeProps<FlowLink>, 'markerStart' | 'markerEnd' | 'data'>;
 /** Information obligatoire absente : icône d'alerte et texte (jamais la couleur seule). */
 export function Missing({ text }: { text: string }) {
   return (
@@ -39,10 +30,13 @@ export function Missing({ text }: { text: string }) {
     </span>
   );
 }
-export function LinkEdge({ data, markerStart, markerEnd, ...coords }: Props) {
-  if (!data) return null;
+export function LinkEdge({ data, markerStart, markerEnd }: Props) {
+  if (!data?.path) return null;
   const { link, missingProtocol, missingDirection } = data;
-  const [path, x, y] = getSmoothStepPath(coords);
+  const {
+    path,
+    label: { x, y },
+  } = data.path;
   const address = [link.protocol, link.port].filter((v) => v !== undefined && v !== '').join(':');
   return (
     <>

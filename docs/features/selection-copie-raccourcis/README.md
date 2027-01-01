@@ -68,8 +68,8 @@ barre d'outils ouvre la même fenêtre d'aide.
   instance, créée par `AppViewModel`, est partagée par les éditeurs successifs.
 - `EditorViewModel` : `copySelection`, `cutSelection`, `paste`, `duplicateSelection`, `selectAll`, `moveElements`,
   `alignSelection`, `distributeSelection`, `snapMoves`.
-- `packages/presenters/src/editor/editor-arrange.ts` : alignement, répartition, lignes-guides, et `NODE_SIZE`, la taille
-  d'un nœud, reprise par le canevas.
+- `packages/presenters/src/editor/editor-arrange.ts` : alignement, répartition, lignes-guides. La taille
+  d'un nœud, `NODE_SIZE`, vient du domaine ([tracé des liens](../../technique/trace-des-liens.md)).
 - `packages/ui-react/src/editor/shortcuts.ts` : liste unique des raccourcis, lue par le clavier et par la fenêtre d'aide
   (`shortcuts-help.tsx`). Pour ajouter un raccourci, compléter cette liste et `messages.shortcuts.actions`.
 - `diagram-canvas.tsx` : le cadre est activé par `selectionOnDrag` pendant l'appui sur Maj, et non par `selectionKeyCode`

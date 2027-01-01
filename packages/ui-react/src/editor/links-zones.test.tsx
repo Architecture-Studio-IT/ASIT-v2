@@ -1,6 +1,6 @@
-import { AppViewModel } from '@asit/presenters';
+import { AppViewModel, orthogonalPath } from '@asit/presenters';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { Position, ReactFlowProvider } from '@xyflow/react';
+import { ReactFlowProvider } from '@xyflow/react';
 import { afterEach, expect, it } from 'vitest';
 import { fakeEditorPorts, InMemoryProjectRepository, ManualScheduler } from '../../../test-kit/src';
 import { LinkEdge } from './link-edge';
@@ -16,36 +16,28 @@ const link = {
   protocol: 'HTTPS',
   port: 443,
 } as const;
-const coords = {
-  sourceX: 0,
-  sourceY: 0,
-  targetX: 0,
-  targetY: 160,
-  sourcePosition: Position.Bottom,
-  targetPosition: Position.Top,
-};
+const path = orthogonalPath({ x: 0, y: 0, side: 'bottom' }, { x: 0, y: 160, side: 'top' });
 it('annote le flux et adapte les flèches et le trait', () => {
   const { container, rerender } = render(
     <svg>
       <LinkEdge
-        {...coords}
-        data={{ link, missingProtocol: false, missingDirection: false }}
+        data={{ link, path, missingProtocol: false, missingDirection: false }}
         markerStart="start"
         markerEnd="end"
       />
     </svg>,
   );
   expect(screen.getByText('HTTPS:443')).toBeTruthy();
-  const path = container.querySelector('path');
-  expect(path?.getAttribute('marker-end')).toBe('end');
-  expect(path?.hasAttribute('marker-start')).toBe(false);
-  const width = path?.style.strokeWidth;
+  const line = container.querySelector('path');
+  expect(line?.getAttribute('marker-end')).toBe('end');
+  expect(line?.hasAttribute('marker-start')).toBe(false);
+  const width = line?.style.strokeWidth;
   rerender(
     <svg>
       <LinkEdge
-        {...coords}
         data={{
           link: { ...link, direction: 'both', style: 'thick' },
+          path,
           missingProtocol: false,
           missingDirection: false,
         }}
@@ -54,14 +46,14 @@ it('annote le flux et adapte les flèches et le trait', () => {
       />
     </svg>,
   );
-  expect(path?.getAttribute('marker-start')).toBe('start');
-  expect(path?.style.strokeWidth).not.toBe(width);
+  expect(line?.getAttribute('marker-start')).toBe('start');
+  expect(line?.style.strokeWidth).not.toBe(width);
   rerender(
     <svg>
       <LinkEdge
-        {...coords}
         data={{
           link: { ...link, direction: 'none', style: 'dashed', protocol: '' },
+          path,
           missingProtocol: true,
           missingDirection: false,
         }}
@@ -69,8 +61,8 @@ it('annote le flux et adapte les flèches et le trait', () => {
       />
     </svg>,
   );
-  expect(path?.hasAttribute('marker-end')).toBe(false);
-  expect(path?.style.strokeDasharray).toBeTruthy();
+  expect(line?.hasAttribute('marker-end')).toBe(false);
+  expect(line?.style.strokeDasharray).toBeTruthy();
   expect(screen.getByText(/protocole manquant/i).querySelector('svg')).toBeTruthy();
   expect(screen.queryByText(/sens manquant/i)).toBeNull();
 });
@@ -78,7 +70,6 @@ it('signale un flux fonctionnel sans sens par une icône et un texte', () => {
   render(
     <svg>
       <LinkEdge
-        {...coords}
         data={{
           link: {
             id: 'l',
@@ -88,6 +79,7 @@ it('signale un flux fonctionnel sans sens par une icône et un texte', () => {
             style: 'solid',
             protocol: 'AMQP',
           },
+          path,
           missingProtocol: false,
           missingDirection: true,
         }}

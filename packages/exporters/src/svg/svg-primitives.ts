@@ -23,10 +23,15 @@ export const estimateTextWidth = (text: string, fontSize: number): number =>
 /** Nombre formaté à deux décimales au plus : sortie stable, sans bruit flottant. */
 export const num = (value: number): string => String(Math.round(value * 100) / 100);
 
+const arrowMarker = (id: string, size: number, refX: number): string =>
+  `<marker id="${id}" viewBox="0 0 10 10" refX="${refX}" refY="5" ` +
+  `markerWidth="${size}" markerHeight="${size}" markerUnits="userSpaceOnUse" orient="auto-start-reverse">` +
+  `<path d="M0 0L10 5L0 10Z" fill="${INK}"/></marker>`;
+
+/** La flèche d'un trait épais est plus grande et dépasse son extrémité, sinon le trait la recouvre. */
 export const ARROW_MARKER_DEFS =
-  `<defs><marker id="${ARROW_MARKER_ID}" viewBox="0 0 10 10" refX="10" refY="5" ` +
-  `markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto-start-reverse">` +
-  `<path d="M0 0L10 5L0 10Z" fill="${INK}"/></marker></defs>`;
+  `<defs>${arrowMarker(ARROW_MARKER_ID, 10, 10)}` +
+  `${arrowMarker(`${ARROW_MARKER_ID}-thick`, 16, 6)}</defs>`;
 
 /** Symbole d'un type de nœud (forme + icône, sans dépendre de la couleur), carré de `size` en (x, y). */
 export const nodeSymbol = (type: NodeType, x: number, y: number, size: number): string => {
@@ -57,24 +62,53 @@ const LINK_STROKES: Readonly<Record<LinkStyle, { width: number; dasharray?: stri
   thick: { width: 5 },
 };
 
-const arrowMarkers = (direction: LinkDirection): string => {
-  const marker = `url(#${ARROW_MARKER_ID})`;
+const arrowMarkers = (style: LinkStyle, direction: LinkDirection): string => {
+  const marker = `url(#${ARROW_MARKER_ID}${style === 'thick' ? '-thick' : ''})`;
   if (direction === 'forward') return ` marker-end="${marker}"`;
   if (direction === 'both') return ` marker-start="${marker}" marker-end="${marker}"`;
   return '';
 };
 
-/** Segment de lien : trait selon `style`, flèche(s) selon `direction`. */
+const strokeOf = (style: LinkStyle, direction: LinkDirection): string => {
+  const { width, dasharray } = LINK_STROKES[style];
+  const dash = dasharray === undefined ? '' : ` stroke-dasharray="${dasharray}"`;
+  return `stroke="${INK}" stroke-width="${width}"${dash}${arrowMarkers(style, direction)}`;
+};
+
+/** Segment d'exemple de la légende : trait selon `style`, flèche(s) selon `direction`. */
 export const linkLine = (
   style: LinkStyle,
   direction: LinkDirection,
   from: { readonly x: number; readonly y: number },
   to: { readonly x: number; readonly y: number },
-): string => {
-  const stroke = LINK_STROKES[style];
-  const dash = stroke.dasharray === undefined ? '' : ` stroke-dasharray="${stroke.dasharray}"`;
-  return (
-    `<line x1="${num(from.x)}" y1="${num(from.y)}" x2="${num(to.x)}" y2="${num(to.y)}" ` +
-    `stroke="${INK}" stroke-width="${stroke.width}"${dash}${arrowMarkers(direction)}/>`
-  );
+): string =>
+  `<line x1="${num(from.x)}" y1="${num(from.y)}" x2="${num(to.x)}" y2="${num(to.y)}" ` +
+  `${strokeOf(style, direction)}/>`;
+
+/** Tracé d'un lien du schéma ; `path` vient de `linkPath` (domain), comme dans l'éditeur. */
+export const linkTrace = (style: LinkStyle, direction: LinkDirection, path: string): string =>
+  `<path d="${path}" fill="none" ${strokeOf(style, direction)}/>`;
+
+/** Texte coupé par « … » s'il dépasse `width`. */
+const truncate = (text: string, width: number, fontSize: number): string => {
+  if (estimateTextWidth(text, fontSize) <= width) return text;
+  const kept = [...text];
+  while (kept.length && estimateTextWidth(`${kept.join('')}…`, fontSize) > width) kept.pop();
+  return `${kept.join('').trimEnd()}…`;
+};
+
+/** Texte sur une ligne, ou sur deux lignes plus petites s'il est trop long. */
+export const fitLabel = (
+  text: string,
+  width: number,
+): { readonly lines: readonly string[]; readonly fontSize: number } => {
+  if (estimateTextWidth(text, 13) <= width) return { lines: [text], fontSize: 13 };
+  const fontSize = 11;
+  const words = text.split(' ');
+  let count = words.length;
+  while (count > 1 && estimateTextWidth(words.slice(0, count).join(' '), fontSize) > width) count--;
+  const lines = [words.slice(0, count).join(' '), words.slice(count).join(' ')]
+    .filter((line) => line !== '')
+    .map((line) => truncate(line, width, fontSize));
+  return { lines, fontSize };
 };

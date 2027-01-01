@@ -3,6 +3,8 @@ import {
   buildNorvaneSample,
   createEmptyProject,
   DIAGRAM_VIEWS,
+  linkPath,
+  NODE_SIZE,
   type Diagram,
   type Project,
 } from '@asit/domain';
@@ -87,18 +89,90 @@ describe('renderProjectSvg', () => {
   });
 
   it('étiquette chaque lien par protocole:port et dessine ses flèches selon le sens', () => {
-    expect(textsOf(document, 'g.link text')).toEqual(['HTTPS:443', 'TCP:8443']);
-    const [forward, both] = [...document.querySelectorAll('g.link line')];
+    expect(textsOf(document, 'g.link-label text')).toEqual(['HTTPS:443', 'TCP:8443']);
+    const [forward, both] = [...document.querySelectorAll('g.link path')];
     expect(forward?.getAttribute('marker-end')).toBe('url(#asit-arrow)');
     expect(forward?.hasAttribute('marker-start')).toBe(false);
     expect(both?.getAttribute('marker-start')).toBe('url(#asit-arrow)');
     expect(both?.getAttribute('stroke-dasharray')).toBeTruthy();
   });
 
-  it('relie les bords des nœuds, pas leurs centres', () => {
-    const line = document.querySelector('g.link line');
-    expect(line?.getAttribute('x1')).toBe('200');
-    expect(line?.getAttribute('x2')).toBe('320');
+  it('trace chaque lien avec la description de chemin et l’étiquette de linkPath', () => {
+    const byId = new Map(network.nodes.map((node) => [node.id, node] as const));
+    network.links.forEach((link) => {
+      const from = byId.get(link.from);
+      const to = byId.get(link.to);
+      if (!from || !to) throw new Error('Nœud absent');
+      const expected = linkPath(link, from, to);
+      expect(document.querySelector(`g.link[data-link="${link.id}"] path`)?.getAttribute('d')).toBe(
+        expected.path,
+      );
+      expect(
+        document.querySelector(`g.link-label[data-link="${link.id}"] text`)?.getAttribute('x'),
+      ).toBe(String(expected.label.x));
+    });
+  });
+
+  it('suit les points de connexion déplacés', () => {
+    const moved: Project = {
+      ...smallProject,
+      network: {
+        ...network,
+        nodes: network.nodes.map((node) => ({
+          ...node,
+          sourceAnchor: { side: 'right', offset: 0.5 },
+          targetAnchor: { side: 'left', offset: 0.25 },
+        })),
+      },
+    };
+    const path = parseSvg(renderProjectSvg(moved, 'network')).querySelector('g.link path');
+    // Départ : milieu du bord droit de FW-01. Arrivée : quart du bord gauche de Web-01, moins la flèche.
+    expect(path?.getAttribute('d')).toMatch(/^M216 120L.*L296 104$/);
+  });
+
+  it('agrandit le dessin pour un lien qui dépasse des cartes', () => {
+    const [left = NaN, top = NaN, width = NaN, height = NaN] = (
+      document.documentElement.getAttribute('viewBox') ?? ''
+    )
+      .split(' ')
+      .map(Number);
+    for (const label of document.querySelectorAll('g.link-label rect')) {
+      const value = (name: string) => Number(label.getAttribute(name));
+      expect(value('x')).toBeGreaterThan(left);
+      expect(value('y')).toBeGreaterThan(top);
+      expect(value('x') + value('width')).toBeLessThan(left + width);
+      expect(value('y') + value('height')).toBeLessThan(top + height);
+    }
+  });
+
+  it('donne aux traits épais une flèche plus grande, définie dans le fichier', () => {
+    const thick: Project = {
+      ...smallProject,
+      network: { ...network, links: network.links.map((link) => ({ ...link, style: 'thick' })) },
+    };
+    const parsed = parseSvg(renderProjectSvg(thick, 'network'));
+    const marker = parsed.querySelector('g.link path')?.getAttribute('marker-end');
+    expect(marker).toBe('url(#asit-arrow-thick)');
+    expect(parsed.querySelector('marker#asit-arrow-thick')).not.toBeNull();
+  });
+
+  it('est identique d’un export à l’autre', () => {
+    expect(new SvgProjectRenderer().render(smallProject, 'network')).toBe(svg);
+  });
+
+  it('écrit un long libellé sur deux lignes, et garde le texte complet en titre', () => {
+    const label = 'Serveur de supervision et de sauvegarde des agences régionales de Norvane';
+    const [first] = network.nodes;
+    if (!first) throw new Error('Nœud absent');
+    const project = {
+      ...smallProject,
+      network: { ...network, links: [], nodes: [{ ...first, label }] },
+    };
+    const node = parseSvg(renderProjectSvg(project, 'network')).querySelector('g.node');
+    expect(node?.querySelector('title')?.textContent).toBe(label);
+    const [one, two, type] = textsOf(node ?? document);
+    expect(`${one} ${two}`).toMatch(/^Serveur de supervision .*…$/);
+    expect(type).toBe('Pare-feu');
   });
 
   it('dessine le cadre de la zone avec son libellé et son VLAN/CIDR en coin', () => {
@@ -109,11 +183,20 @@ describe('renderProjectSvg', () => {
     expect(textsOf(zone ?? document)).toEqual(['DMZ publique', 'VLAN 10 · 10.0.10.0/24']);
   });
 
-  it('dessine les zones avant les liens, et les liens avant les nœuds', () => {
-    const order = [...document.querySelectorAll('g.zone, g.link, g.node')].map(
+  it('dessine les zones, les liens, les nœuds, puis les étiquettes par-dessus', () => {
+    const order = [...document.querySelectorAll('g.zone, g.link, g.node, g.link-label')].map(
       (group) => group.getAttribute('class')?.split(' ')[0],
     );
-    expect(order).toEqual(['zone', 'link', 'link', 'node', 'node', 'node']);
+    expect(order).toEqual([
+      'zone',
+      'link',
+      'link',
+      'node',
+      'node',
+      'node',
+      'link-label',
+      'link-label',
+    ]);
   });
 
   it('remplit le cartouche avec titre, vue, version, date et auteur', () => {
@@ -199,13 +282,15 @@ describe('renderProjectSvg', () => {
 describe('renderProjectSvg sur le projet d’exemple', () => {
   const sample = buildNorvaneSample({ id: 'sample', date: '2026-12-17' });
 
-  /** Boîte rendue de chaque nœud (symbole, libellé et type), relue depuis le SVG : 160 × 80 autour du centre. */
+  /** Boîte rendue de chaque nœud (carte), relue depuis le SVG : 192 × 64 autour du centre. */
   const renderedBoxes = (document: Document) =>
     [...document.querySelectorAll('g.node')].map((group) => {
-      const symbol = group.querySelector('g')?.getAttribute('transform') ?? '';
-      const [, x = 'NaN', y = 'NaN'] = /translate\(([\d.-]+) ([\d.-]+)\)/.exec(symbol) ?? [];
-      const center = { x: Number(x) + 20, y: Number(y) + 38 };
-      return { label: group.querySelector('text')?.textContent, ...center };
+      const card = group.querySelector('rect');
+      const center = {
+        x: Number(card?.getAttribute('x')) + NODE_SIZE.width / 2,
+        y: Number(card?.getAttribute('y')) + NODE_SIZE.height / 2,
+      };
+      return { label: group.querySelector('title')?.textContent, ...center };
     });
 
   it.each(DIAGRAM_VIEWS)('rend la vue %s sans aucun nœud qui en chevauche un autre', (view) => {
@@ -215,7 +300,9 @@ describe('renderProjectSvg sur le projet d’exemple', () => {
     const overlaps = boxes.flatMap((a, index) =>
       boxes
         .slice(index + 1)
-        .filter((b) => Math.abs(a.x - b.x) < 160 && Math.abs(a.y - b.y) < 80)
+        .filter(
+          (b) => Math.abs(a.x - b.x) < NODE_SIZE.width && Math.abs(a.y - b.y) < NODE_SIZE.height,
+        )
         .map((b) => `${a.label} / ${b.label}`),
     );
     expect(overlaps).toEqual([]);

@@ -597,3 +597,12 @@ Ce fichier est la mémoire des décisions du projet. Il est lu par tous les agen
 - Décision : le calcul est fait dans `presenters`, sans React, avec une taille de nœud fixe (`NODE_SIZE`, 192 × 64) que le canevas reprend. L'exactitude passe avant la grille : un alignement ou une répartition peut placer un élément hors des pas de 16 px. Les lignes-guides attirent l'élément déplacé à moins de 8 px, la moitié du pas, pour que tout alignement reste atteignable à la souris. L'alignement décale les nœuds qui se superposeraient : un nœud caché sous un autre passe pour supprimé.
 - Alternatives écartées : arrondir à la grille (écarts inégaux) ; lire les tailles dans React Flow (règle non testable sans interface) ; une bibliothèque de lignes-guides (dépendance pour un calcul court).
 - Conséquences : si les cartes changent un jour de taille, `NODE_SIZE` doit suivre ou devenir propre à chaque nœud.
+
+## DEC-0065 — Un seul tracé des liens et une seule taille de carte, dans le domaine
+- Date : 2027-01-01
+- Statut : Active
+- Ticket : #71
+- Contexte : l'éditeur traçait les liens avec React Flow, l'export les tirait de centre à centre sans tenir compte des points de connexion (DEC-0059). Une carte mesurait 192 × 64 dans l'éditeur, 160 × 80 dans l'export (DEC-0054) et 192 × 80 pour la disposition automatique (DEC-0055).
+- Décision : `linkPath` et `NODE_SIZE` (192 × 64) vivent dans `packages/domain/src/geometry/`, seul endroit que l'éditeur (par `presenters`) et `exporters` peuvent partager selon `lint:arch`. Le tracé reprend les règles de React Flow, pour ne pas changer l'aspect des schémas existants, et un test compare les deux. L'export dessine désormais la même carte que l'éditeur. Un trait s'arrête à 8 px de la carte du côté d'une flèche. Ces règles remplacent les tailles de DEC-0054 et DEC-0055, la conséquence de DEC-0059 sur l'export et l'emplacement de `NODE_SIZE` donné par DEC-0064 ; le reste de ces décisions tient.
+- Alternatives écartées : appeler React Flow depuis l'export (dépendance à React, tracé lié à l'écran) ; garder deux calculs et les comparer par des tests (écart à chaque évolution) ; une fonction déjà ouverte aux points de passage et aux autres formes (aucune donnée du modèle ne les porte encore, voir #72 et #73).
+- Conséquences : les exports changent d'aspect par rapport aux versions précédentes. La disposition automatique est un peu plus compacte en hauteur. Toute évolution du tracé se fait dans le domaine et profite à l'éditeur et à l'export.

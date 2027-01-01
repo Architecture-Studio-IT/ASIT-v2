@@ -2,6 +2,7 @@ import type { LayoutResult } from '@asit/application';
 import {
   buildNorvaneSample,
   createEmptyDiagram,
+  NODE_SIZE,
   type Diagram,
   type DiagramNode,
   type Point,
@@ -9,9 +10,9 @@ import {
   type Zone,
 } from '@asit/domain';
 import { describe, expect, it } from 'vitest';
-import { ElkLayoutEngine, LAYOUT_NODE_SIZE } from './elk-layout-engine';
+import { ElkLayoutEngine } from './elk-layout-engine';
 
-const { width: NODE_WIDTH, height: NODE_HEIGHT } = LAYOUT_NODE_SIZE;
+const { width: NODE_WIDTH, height: NODE_HEIGHT } = NODE_SIZE;
 
 const contains = (rect: Rect, { x, y }: Point) =>
   rect.x <= x && x <= rect.x + rect.width && rect.y <= y && y <= rect.y + rect.height;

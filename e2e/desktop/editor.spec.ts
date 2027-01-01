@@ -173,3 +173,25 @@ test('copie au clavier une sélection d’un projet à l’autre', async () => {
     await app.close();
   }
 });
+
+test('l’export SVG suit un point de connexion déplacé, comme l’éditeur', async () => {
+  const app = await launch();
+  try {
+    const page = await app.firstWindow();
+    const editor = new EditorPage(page);
+    await page.getByLabel('Nom').fill('Points de connexion');
+    await page.getByRole('button', { name: 'Créer le projet' }).click();
+    await editor.linkedPair();
+    const before = await editor.editorLinks();
+    await editor.moveSourceToRight('A');
+    await expect.poll(() => editor.editorLinks()).not.toEqual(before);
+    await page.getByRole('button', { name: 'Exporter en SVG' }).click();
+    const svg = (await exportedFile('.svg')).toString('utf8');
+    const exported = await editor.exportedLinks(svg);
+    expect(exported).toHaveLength(1);
+    // React Flow retire le lien le temps de remesurer la carte, plus longtemps dans une fenêtre masquée.
+    await expect.poll(() => editor.editorLinks()).toEqual(exported);
+  } finally {
+    await app.close();
+  }
+});

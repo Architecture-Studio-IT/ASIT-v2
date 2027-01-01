@@ -1,3 +1,5 @@
+export { linkPath, orthogonalPath, type LinkPath, type PathEnd } from './geometry/link-path';
+export { anchorPoint, DEFAULT_ANCHORS, NODE_SIZE } from './geometry/node-geometry';
 export { err, ok, type Result } from './result';
 export { buildNorvaneSample, type SampleProjectInput } from './sample/norvane-sample';
 export {
