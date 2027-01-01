@@ -127,7 +127,7 @@ const text = (x: number, y: number, content: string, style: TextStyle = {}): str
   `<text x="${num(x)}" y="${num(y)}" font-size="${style.fontSize ?? FONT_SIZE}" ` +
   `fill="${style.fill ?? INK}"${style.extra ?? ''}>${escapeXml(content)}</text>`;
 
-/** Légende générée : symboles, pourtours et traits présents, puis la mention de notation (DEC-0038). */
+/** Légende générée : symboles, pourtours et traits présents, puis la mention de notation (DEC-0067). */
 export const renderLegend = (entries: LegendEntries): SvgBlock => {
   const parts: string[] = [];
   let cursor = PADDING + 14;

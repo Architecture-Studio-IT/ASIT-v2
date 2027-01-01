@@ -357,7 +357,7 @@ Ce fichier est la mémoire des décisions du projet. Il est lu par tous les agen
 
 ## DEC-0038 — Types de schémas et normes retenues
 - Date : 2026-12-17
-- Statut : Active
+- Statut : Active, précisée par DEC-0067
 - Ticket : #17
 - Contexte : les stories de l'éditeur (F04, F05, F06, F10) supposent de savoir quels schémas ASIT dessine et selon quelle notation. Recherche web : guide ANSSI de cartographie du SI (2018), ArchiMate 3.x, modèle C4, conventions de schémas réseau (PDF ANSSI et texte complet ArchiMate 3.2 non ouverts, voir `docs/produit/NORMES_ET_DESIGNER.md` §6).
 - Décision : (1) deux vues sur un seul modèle : **réseau** (infrastructure logique : sites, VLAN/sous-réseaux, DMZ, cloud ; le physique n'est pas dessiné en bêta) et **fonctionnel** (applications, middleware, bases, services cloud, flux) ; existant et cible sont des versions, pas des types ; (2) la vue réseau s'inspire de l'ANSSI « infrastructure logique » et du vocabulaire ArchiMate Technology, la vue fonctionnelle du niveau « conteneurs » de C4 et de l'ANSSI « applicative » ; ASIT ne revendique pas de conformité formelle, il l'indique dans la légende ; (3) tout schéma affiche titre, version, date, auteur et légende, et n'utilise jamais la couleur seule ; (4) un lien « héberge » relie un nœud réseau à une application (pivot des vues) ; (5) le MVP du designer est défini en §5 du document, le reste y est classé « important » ou « plus tard ».
@@ -615,3 +615,12 @@ Ce fichier est la mémoire des décisions du projet. Il est lu par tous les agen
 - Décision : `DiagramLink` reçoit `waypoints`, liste ordonnée facultative de coordonnées absolues. Comme c'est un choix de l'utilisateur, le format passe en version 2 (DEC-0062), avec une migration sans conversion. Le lien reste à angles droits entre les points. Les points suivent quand les deux extrémités bougent du même décalage et restent en place sinon. La disposition automatique les efface, dans la même étape annulable, car ils ont été choisis pour les anciennes positions. Livré avant #72, avec la seule forme existante.
 - Alternatives écartées : coordonnées relatives aux cartes (un point se déplacerait quand on bouge une seule extrémité) ; garder les points après une disposition automatique (détours sans rapport avec les nouvelles positions) ; imposer les angles et non des points (ne se transpose pas aux formes courbe et droite) ; attendre #72 (aucune dépendance technique pour les angles droits).
 - Conséquences : un projet enregistré en version 2 ne s'ouvre plus dans une application plus ancienne. #72 devra définir le tracé des formes courbe et droite avec des points de passage.
+
+## DEC-0067 — Notation propre à ASIT, appuyée sur les seuls textes ouverts
+- Date : 2027-01-01
+- Statut : Active
+- Ticket : #68
+- Contexte : DEC-0038 s'appuyait sur des extraits de moteur de recherche. L'audit a ouvert les textes de l'ANSSI, d'UML 2.4.1, de C4, des WCAG 2.2 et l'extrait public d'ISO/IEC/IEEE 42010:2022. ArchiMate et les normes de symboles IEC et ISO n'ont pas pu l'être.
+- Décision : DEC-0038 est confirmée pour les deux vues, le lien « héberge », les informations obligatoires et la règle « jamais la couleur seule ». Elle est précisée ainsi : (1) la notation est propre à ASIT, inspirée du guide de cartographie de l'ANSSI et de C4 ; ArchiMate n'est plus cité dans la légende ; (2) la forme des liens, le nombre de points de connexion et la couleur des zones sont libres, sans avertissement à l'utilisateur ; (3) le modèle et les caractéristiques d'un équipement peuvent figurer dans la vue réseau, et une machine n'apparaît dans la vue fonctionnelle que par le lien « héberge » ; (4) toute couleur choisie par l'utilisateur est expliquée dans la légende.
+- Alternatives écartées : adopter une notation complète (UML ou ArchiMate : trop de types, et une conformité à démontrer) ; garder la mention d'ArchiMate (non vérifiée) ; acheter les normes ISO et IEC (pas de budget, DEC-0060).
+- Conséquences : #70, #72, #74 et #81 peuvent s'appuyer sur `docs/produit/AUDIT_NORMES.md`. L'audit doit encore être relu par un second membre. Si ArchiMate ou une norme non ouverte devient accessible et contredit un verdict, une nouvelle décision le remplacera.

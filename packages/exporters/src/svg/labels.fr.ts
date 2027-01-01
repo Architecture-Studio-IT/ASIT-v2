@@ -59,6 +59,6 @@ export const CARTOUCHE_LABELS = {
   author: 'Auteur',
 } as const;
 
-/** DEC-0038 : ASIT s'inspire de ces notations sans revendiquer de conformité formelle. */
+/** DEC-0067 : ne citer que des sources vérifiées, sans revendiquer de conformité. */
 export const NOTATION_NOTICE =
-  "Notation inspirée de l'ANSSI (infrastructure logique / applicative), d'ArchiMate et de C4";
+  "Notation propre à ASIT, inspirée du guide de cartographie de l'ANSSI et du modèle C4";

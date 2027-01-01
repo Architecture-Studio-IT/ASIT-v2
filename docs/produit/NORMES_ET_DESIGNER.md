@@ -1,7 +1,8 @@
 # Normes des schémas d'architecture et principes du designer ASIT
 
-Ticket #17 (N1), 2026-12-17. Document de décision, pas un cours. Décision associée : DEC-0038.
-**Fiabilité des sources** : les sources ont été lues par recherche web (extraits et résumés) ; le PDF officiel du guide ANSSI et le texte complet d'ArchiMate 3.2 n'ont pas été ouverts. Les points marqués **[exp.]** sont de l'expérience générale des outils de schéma, sans source primaire consultée ici.
+Ticket #17 (N1), 2026-12-17, révisé par le ticket #68 le 2027-01-01. Décisions : DEC-0038, précisée par DEC-0067.
+
+**Ce que disent les normes, avec les références exactes : [audit des normes](AUDIT_NORMES.md).** Il fait foi en cas de différence avec cette page, qui garde les choix de produit. Les points marqués **[exp.]** sont de l'expérience générale des outils de schéma, sans source.
 
 ## 1. Types de schémas qu'ASIT doit produire
 
@@ -28,7 +29,7 @@ Ticket #17 (N1), 2026-12-17. Document de décision, pas un cours. Décision asso
 | Cohérence des deux | Le **pivot** : un serveur du réseau héberge une application du fonctionnel (lien « déployé sur »), idée directe de l'objet pivot ANSSI et de la relation application ↔ nœud d'ArchiMate | Un même élément visible dans les deux vues (cf. §4) | Deux schémas indépendants sans lien. |
 
 Hors périmètre bêta (cité pour mémoire) : vues écosystème, métier, administration ANSSI ; couche Business et Motivation d'ArchiMate ; export ArchiMate Exchange Format.
-**Important** : ASIT n'affirme pas « conforme ArchiMate » ni « conforme ANSSI ». Il s'**inspire** de leur découpage et de leur vocabulaire ; la légende de chaque schéma l'indique (« notation inspirée de… »).
+**Important** : ASIT n'affirme aucune conformité. Il s'**inspire** du découpage de l'ANSSI et du modèle C4 ; la légende de chaque schéma l'indique (« notation propre à ASIT, inspirée de… »). Ce document mentionne ArchiMate pour situer le vocabulaire, mais son texte n'a pas pu être ouvert : ces rapprochements ne sont pas vérifiés et ArchiMate n'est plus cité dans la légende (DEC-0067).
 
 ## 3. Vocabulaire graphique minimal
 
@@ -36,7 +37,7 @@ Hors périmètre bêta (cité pour mémoire) : vues écosystème, métier, admin
 - **Nœuds** (8) : serveur, switch, routeur, pare-feu, stockage, poste/équipement terminal, internet/WAN, passerelle cloud. Attributs affichés : nom, type, IP principale si connue ; le reste en panneau de propriétés.
 - **Liens** : un lien relie deux nœuds. Attributs : **protocole** (obligatoire pour le contrôle de complétude F06), port, débit, **sens du flux** (aucun / une flèche / deux), VLAN porté (trunk ou access). Étiquette sur le lien : `protocole:port`.
 - **Conteneurs / zones** : site (cadre), cloud (cadre), VLAN ou sous-réseau (cadre avec ID, nom, CIDR), DMZ (cadre). Imbrication autorisée : site > sous-réseau > nœud. Les sources réseau recommandent d'étiqueter les zones (interne, DMZ, invités, partenaires) et d'y mettre ID + nom + sous-réseau des VLAN ; une table VLAN peut être jointe en légende.
-- **Ce qu'on n'affiche pas** sur cette vue : ports de switch, câblage physique (guides réseau : ne pas mélanger physique et logique dans un même schéma).
+- **Ce qu'on n'affiche pas** sur cette vue : ports de switch, câblage physique. L'ANSSI sépare vue logique et vue physique. Le modèle et les caractéristiques d'un équipement, eux, font partie de la vue logique de l'ANSSI : ils peuvent être affichés.
 
 ### 3.2 Vue fonctionnelle
 - **Nœuds** (6) : application, service/middleware (bus, ETL, API gateway), base de données, service cloud (SaaS/PaaS), acteur ou système externe, groupe fonctionnel (domaine).
@@ -89,7 +90,9 @@ Le plus petit ensemble défendable devant un comité :
 
 Découpage réaliste dans la stack (React 19 + React Flow + elkjs, `docs/architecture/STACK_ET_ARCHITECTURE.md`) : vocabulaire (`domain` + contrat Zod) ; view-model de palette et propriétés (`presenters`) ; rendu des nœuds, légende, export (`ui-react`). Les connecteurs orthogonaux avec évitement, l'alignement, les raccourcis étendus et la cohérence fine entre vues restent « Important » après la démo. Le périmètre MVP est une estimation de cadrage, non mesurée.
 
-## 6. Sources (consultées le 2026-12-17, via moteur de recherche : extraits et résumés)
+## 6. Sources d'origine (2026-12-17, extraits et résumés)
+
+Remplacées par les sources de l'[audit des normes](AUDIT_NORMES.md) pour tout ce qui concerne les normes.
 
 - ANSSI, *Cartographie du système d'information — guide d'élaboration en cinq étapes* (2018), vues et objets pivots, via la version anglaise `https://cyber.gouv.fr/sites/default/files/2019/04/mapping_the_information_system-anssi-pa-046.pdf` et les résumés `https://cyberveille.esante.gouv.fr/sites/default/files/media/document/2023-12/ANS%20-%20Kit%20de%20Cartographie%20d%27un%20SI.pdf`, `https://linuxfr.org/news/mercator-cartographie-de-si-open-source` (PDF non ouvert).
 - ArchiMate 3.1/3.2, couche Technologie : `https://pubs.opengroup.org/architecture/archimate31-doc/chap10.html` ; viewpoints : `https://pubs.opengroup.org/architecture/archimate3-doc/ch-Example-Viewpoints.html` ; changements 3.2 : `https://digital-portfolio.opengroup.org/archimate-specs/latest/99-appendices/05-changes-v3.html`.

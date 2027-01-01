@@ -223,7 +223,7 @@ describe('renderProjectSvg', () => {
     const legend = textsOf(document, 'g.legend text');
     expect(legend).toEqual(expect.arrayContaining(['Pare-feu', 'Serveur', 'Internet', 'DMZ']));
     expect(legend).not.toContain('Switch');
-    expect(legend.some((text) => text.startsWith('Notation inspirée'))).toBe(true);
+    expect(legend.some((text) => text.startsWith('Notation propre à ASIT'))).toBe(true);
   });
 
   it('utilise la pile de polices système, sans police externe', () => {

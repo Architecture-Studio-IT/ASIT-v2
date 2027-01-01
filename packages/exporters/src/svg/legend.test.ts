@@ -80,14 +80,14 @@ describe('renderLegend', () => {
 
   it('porte la mention de notation inspirée, sans revendiquer de conformité', () => {
     expect(legendText).toContain(
-      'Notation inspirée de l&apos;ANSSI (infrastructure logique / applicative), d&apos;ArchiMate et de C4',
+      'Notation propre à ASIT, inspirée du guide de cartographie de l&apos;ANSSI et du modèle C4',
     );
     expect(legend.markup).not.toMatch(/conform/i);
   });
 
   it('garde la mention de notation pour un schéma vide, sans section', () => {
     const empty = renderLegend(collectLegendEntries(createEmptyDiagram('network')));
-    expect(textOf(empty.markup)).toContain('Notation inspirée');
+    expect(textOf(empty.markup)).toContain('Notation propre à ASIT');
     expect(textOf(empty.markup)).not.toContain('Éléments');
     expect(empty.height).toBeLessThan(legend.height);
   });
