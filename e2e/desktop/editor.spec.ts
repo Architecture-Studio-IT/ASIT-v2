@@ -10,6 +10,11 @@ import { ProjectsPage } from '../pages/projects.page';
 const require = createRequire(import.meta.url);
 const electronPath = require('electron') as string;
 const mainEntry = fileURLToPath(new URL('../../apps/desktop/out/main/index.js', import.meta.url));
+/**
+ * Fenêtre masquée (`ASIT_HIDE_WINDOW`), Chromium repousse l'encodage PNG de `canvas.toBlob` : environ 7 s, contre
+ * 0,1 s fenêtre visible. Le délai par défaut de 5 s ne suffit donc pas.
+ */
+const EXPORT_TIMEOUT_MS = 20_000;
 const PNG_SIGNATURE = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
 
 interface DesktopDirs {
@@ -46,11 +51,14 @@ const launch = (): Promise<ElectronApplication> =>
 const exportedFile = async (extension: string): Promise<Buffer> => {
   let name: string | undefined;
   await expect
-    .poll(async () => {
-      const files = await readdir(dirs.downloads).catch(() => []);
-      name = files.find((file) => file.endsWith(extension));
-      return name;
-    })
+    .poll(
+      async () => {
+        const files = await readdir(dirs.downloads).catch(() => []);
+        name = files.find((file) => file.endsWith(extension));
+        return name;
+      },
+      { timeout: EXPORT_TIMEOUT_MS },
+    )
     .toBeDefined();
   const path = join(dirs.downloads, name ?? '');
   await expect.poll(async () => (await readFile(path)).length).toBeGreaterThan(0);
