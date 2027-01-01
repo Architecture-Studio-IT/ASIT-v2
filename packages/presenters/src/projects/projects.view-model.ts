@@ -4,6 +4,7 @@ import type {
   DeleteProjectUseCase,
   ListProjectsUseCase,
   OpenProjectUseCase,
+  ProjectReadError,
   ProjectSummary,
   SaveProjectUseCase,
 } from '@asit/application';
@@ -11,12 +12,7 @@ import type { Project } from '@asit/domain';
 import { ViewModel } from '../core/view-model';
 
 export type ProjectsErrorCode =
-  | 'LOAD_FAILED'
-  | 'NAME_REQUIRED'
-  | 'SAVE_FAILED'
-  | 'DELETE_FAILED'
-  | 'NOT_FOUND'
-  | 'PROJECT_CORRUPTED';
+  'LOAD_FAILED' | 'NAME_REQUIRED' | 'SAVE_FAILED' | 'DELETE_FAILED' | ProjectReadError;
 
 export interface ProjectsSnapshot {
   readonly status: 'loading' | 'ready' | 'error';
@@ -24,6 +20,8 @@ export interface ProjectsSnapshot {
   readonly projects: readonly ProjectSummary[];
   /** Identifiants des projets listés dont l'entrée de stockage est illisible. */
   readonly unreadable: readonly string[];
+  /** Identifiants des projets listés qui demandent une version plus récente d'ASIT. */
+  readonly tooRecent: readonly string[];
   readonly errorCode?: ProjectsErrorCode;
 }
 
@@ -43,24 +41,37 @@ export class ProjectsViewModel extends ViewModel<ProjectsSnapshot> {
   #loadRequest = 0;
 
   constructor(private readonly deps: ProjectsDependencies) {
-    super({ status: 'loading', projects: [], unreadable: [] });
+    super({ status: 'loading', projects: [], unreadable: [], tooRecent: [] });
   }
 
   async load(): Promise<void> {
     const request = ++this.#loadRequest;
-    const { projects, unreadable } = this.getSnapshot();
-    this.setState({ status: 'loading', projects, unreadable });
+    const { projects, unreadable, tooRecent } = this.getSnapshot();
+    this.setState({ status: 'loading', projects, unreadable, tooRecent });
     let next: ProjectsSnapshot;
     try {
       const listed = await this.deps.listProjects.execute();
       const opened = await Promise.all(
         listed.map((summary) => this.deps.openProject.execute(summary.id)),
       );
-      const broken = listed.filter((_, index) => !opened[index]?.ok).map(({ id }) => id);
-      next = { status: 'ready', projects: listed, unreadable: broken };
-      if (broken.length) next = { ...next, errorCode: 'PROJECT_CORRUPTED' };
+      const unreadable: string[] = [];
+      const tooRecent: string[] = [];
+      listed.forEach(({ id }, index) => {
+        const result = opened[index];
+        if (result?.ok) return;
+        (result?.error === 'PROJECT_TOO_RECENT' ? tooRecent : unreadable).push(id);
+      });
+      next = { status: 'ready', projects: listed, unreadable, tooRecent };
+      if (unreadable.length) next = { ...next, errorCode: 'PROJECT_CORRUPTED' };
+      else if (tooRecent.length) next = { ...next, errorCode: 'PROJECT_TOO_RECENT' };
     } catch {
-      next = { status: 'error', projects: [], unreadable: [], errorCode: 'LOAD_FAILED' };
+      next = {
+        status: 'error',
+        projects: [],
+        unreadable: [],
+        tooRecent: [],
+        errorCode: 'LOAD_FAILED',
+      };
     }
     // Une liste plus récente a pu être demandée entre-temps : seule la dernière est publiée.
     if (request === this.#loadRequest) this.setState(next);

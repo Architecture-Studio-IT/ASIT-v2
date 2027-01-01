@@ -10,6 +10,7 @@ export function ProjectsScreen({ projects }: { projects: ProjectsViewModel }) {
   const [name, setName] = useState('');
   const [author, setAuthor] = useState('');
   const unreadable = new Set(state.unreadable);
+  const tooRecent = new Set(state.tooRecent);
   const text = messages.projects;
 
   return (
@@ -49,6 +50,7 @@ export function ProjectsScreen({ projects }: { projects: ProjectsViewModel }) {
         {state.projects.length > 0 ? (
           <ul>
             {state.projects.map((project) => {
+              const outdated = tooRecent.has(project.id);
               const broken = unreadable.has(project.id);
               return (
                 <li key={project.id}>
@@ -60,11 +62,12 @@ export function ProjectsScreen({ projects }: { projects: ProjectsViewModel }) {
                         {dateFormat.format(new Date(project.updatedAt))}
                       </time>
                       {broken && <span className="projects__badge">{text.unreadable}</span>}
+                      {outdated && <span className="projects__badge">{text.tooRecent}</span>}
                     </small>
                   </div>
                   <button
                     className="projects__open"
-                    disabled={broken}
+                    disabled={broken || outdated}
                     aria-label={`${text.open} « ${project.name} »`}
                     onClick={() => void projects.open(project.id)}
                   >

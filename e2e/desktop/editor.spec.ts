@@ -107,3 +107,15 @@ test('les exports SVG et PNG du projet d’exemple sont écrits dans le dossier 
     await app.close();
   }
 });
+
+test('un projet d’une version future invite à mettre ASIT à jour et reste intact', async () => {
+  const app = await launch();
+  try {
+    const projects = new ProjectsPage(await app.firstWindow());
+    await expect(projects.emptyMessage).toBeVisible();
+    const raw = await projects.seedFutureProject('Futur');
+    await projects.expectFutureProjectRefused('Futur', raw);
+  } finally {
+    await app.close();
+  }
+});

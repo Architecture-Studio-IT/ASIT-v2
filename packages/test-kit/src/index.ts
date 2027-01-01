@@ -7,6 +7,7 @@ import {
   type LayoutEngine,
   type LayoutResult,
   type PngRasterizer,
+  type ProjectReadError,
   type ProjectRepository,
   type ProjectSummary,
   type SvgRenderer,
@@ -53,11 +54,12 @@ export class SequentialIds implements IdGenerator {
   }
 }
 
-/** Dépôt de projets en mémoire ; `corrupted` simule des entrées illisibles, `failure` un stockage en panne. */
+/** Dépôt de projets en mémoire ; `corrupted` et `tooRecent` simulent des entrées refusées, `failure` une panne. */
 export class InMemoryProjectRepository implements ProjectRepository {
   readonly projects = new Map<string, Project>();
   readonly summaries = new Map<string, ProjectSummary>();
   readonly corrupted = new Set<string>();
+  readonly tooRecent = new Set<string>();
   failure: Error | null = null;
 
   list(): Promise<ProjectSummary[]> {
@@ -68,8 +70,9 @@ export class InMemoryProjectRepository implements ProjectRepository {
     );
   }
 
-  get(id: string): Promise<Result<Project, 'NOT_FOUND' | 'PROJECT_CORRUPTED'>> {
+  get(id: string): Promise<Result<Project, ProjectReadError>> {
     if (this.corrupted.has(id)) return Promise.resolve(err('PROJECT_CORRUPTED'));
+    if (this.tooRecent.has(id)) return Promise.resolve(err('PROJECT_TOO_RECENT'));
     const project = this.projects.get(id);
     return Promise.resolve(project ? ok(project) : err('NOT_FOUND'));
   }
@@ -86,6 +89,7 @@ export class InMemoryProjectRepository implements ProjectRepository {
     this.projects.delete(id);
     this.summaries.delete(id);
     this.corrupted.delete(id);
+    this.tooRecent.delete(id);
     return Promise.resolve();
   }
 }

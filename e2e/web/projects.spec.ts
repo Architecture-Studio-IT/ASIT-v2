@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
+import { ProjectsPage } from '../pages/projects.page';
 
 const projectList = (page: Page) => page.getByRole('region', { name: 'Mes projets' });
 
@@ -65,4 +66,14 @@ test('une entrée illisible est signalée sans bloquer le projet sain', async ({
   await page.getByRole('button', { name: 'Ouvrir « Sain »' }).click();
   await expect(page.getByRole('button', { name: 'Retour aux projets' })).toBeVisible();
   await expect(page.getByLabel('Titre')).toHaveValue('Sain');
+});
+
+test('un projet d’une version future invite à mettre ASIT à jour et reste intact', async ({
+  page,
+}) => {
+  const projects = new ProjectsPage(page);
+  await projects.goto();
+  const raw = await projects.seedFutureProject('Futur');
+  await projects.expectFutureProjectRefused('Futur', raw);
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 });

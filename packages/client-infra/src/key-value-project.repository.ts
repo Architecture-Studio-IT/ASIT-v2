@@ -1,4 +1,9 @@
-import type { KeyValueStore, ProjectRepository, ProjectSummary } from '@asit/application';
+import type {
+  KeyValueStore,
+  ProjectReadError,
+  ProjectRepository,
+  ProjectSummary,
+} from '@asit/application';
 import { err, parseProject, serializeProject, type Project, type Result } from '@asit/domain';
 
 const INDEX_KEY = 'asit.projects.index';
@@ -36,16 +41,21 @@ export class KeyValueProjectRepository implements ProjectRepository {
     return entries.sort((a, b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt));
   }
 
-  async get(id: string): Promise<Result<Project, 'NOT_FOUND' | 'PROJECT_CORRUPTED'>> {
+  async get(id: string): Promise<Result<Project, ProjectReadError>> {
     const raw = await this.store.get(projectKey(id));
     if (raw === null || raw === DELETED) return err('NOT_FOUND');
     const parsed = parseProject(raw);
+    if (!parsed.ok && parsed.error === 'SCHEMA_VERSION_UNSUPPORTED') {
+      return err('PROJECT_TOO_RECENT');
+    }
     if (!parsed.ok || parsed.value.id !== id) return err('PROJECT_CORRUPTED');
     return parsed;
   }
 
   async save(project: Project, updatedAt: string): Promise<void> {
     const { id, meta } = project;
+    const existing = await this.get(id);
+    if (!existing.ok && existing.error === 'PROJECT_TOO_RECENT') throw new Error(existing.error);
     await this.store.set(projectKey(id), serializeProject(project));
     await this.updateIndex(id, { id, name: meta.name, updatedAt });
   }
