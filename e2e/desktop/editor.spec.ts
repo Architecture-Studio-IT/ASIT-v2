@@ -149,6 +149,16 @@ test('copie au clavier une sélection d’un projet à l’autre', async () => {
     await page.keyboard.press('Control+c');
     await page.keyboard.press('Control+v');
     await expect(editor.networkNodes).toHaveCount(4);
+    await page.keyboard.press('Control+a');
+    await editor.properties.getByRole('button', { name: 'Aligner à gauche' }).click();
+    await expect
+      .poll(async () => {
+        const nodes = await editor.networkNodes.all();
+        return new Set((await Promise.all(nodes.map((n) => editor.positionOf(n)))).map((p) => p.x))
+          .size;
+      })
+      .toBe(1);
+    await page.keyboard.press('Control+z');
     await page.keyboard.press('Control+z');
     await expect(editor.networkNodes).toHaveCount(2);
 

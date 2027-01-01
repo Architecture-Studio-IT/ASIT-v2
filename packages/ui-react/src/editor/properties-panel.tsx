@@ -1,5 +1,6 @@
 import type { EditorSnapshot, NodePatch, EditorViewModel } from '@asit/presenters';
 import { messages } from '../i18n/messages.fr';
+import { ArrangePanel } from './arrange-panel';
 import { Missing } from './link-edge';
 export function PropertiesPanel({
   state,
@@ -122,11 +123,14 @@ export function PropertiesPanel({
           )}
         </>
       ) : (
-        <p>
-          {state.selection.length > 1
-            ? messages.multiSelection(state.selection.length)
-            : messages.empty}
-        </p>
+        <>
+          <p>
+            {state.selection.length > 1
+              ? messages.multiSelection(state.selection.length)
+              : messages.empty}
+          </p>
+          {state.canAlign && <ArrangePanel state={state} editor={editor} />}
+        </>
       )}
     </section>
   );

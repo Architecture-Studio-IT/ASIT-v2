@@ -8,6 +8,7 @@ export {
   type AppScreen,
   type AppSnapshot,
 } from './app/app.view-model';
+export { NODE_SIZE, type Alignment, type Axis, type Guide } from './editor/editor-arrange';
 export { EditorHistory } from './editor/editor-history';
 export {
   ProjectsViewModel,

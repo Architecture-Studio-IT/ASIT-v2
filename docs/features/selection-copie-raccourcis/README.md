@@ -1,8 +1,6 @@
-# Sélection multiple, copie et raccourcis clavier
+# Sélection multiple, copie, alignement et raccourcis clavier
 
-Ticket : #76 (première étape). Décision : DEC-0063. Identique sur le web et le desktop.
-
-L'alignement, la répartition et les lignes-guides du même ticket ne sont pas encore livrés.
+Ticket : #76. Décisions : [DEC-0063 et DEC-0064](../../decisions/JOURNAL.md). Identique sur le web et le desktop.
 
 ## Comportement
 
@@ -11,6 +9,7 @@ L'alignement, la répartition et les lignes-guides du même ticket ne sont pas e
 - Ctrl (Cmd sur macOS) ou Maj + clic ajoute un élément à la sélection ou l'en retire.
 - Maj + glisser sur le fond trace un cadre : les nœuds et zones entièrement dedans sont sélectionnés.
 - Glisser un élément sélectionné déplace tous les nœuds et zones sélectionnés, en une étape annulable.
+- Les flèches déplacent la sélection de 16 px quand un élément sélectionné a le focus.
 - Un simple clic ne garde que l'élément cliqué ; un clic sur le fond ou Échap vide la sélection.
 
 ### Copier, couper, coller, dupliquer
@@ -24,6 +23,23 @@ L'alignement, la répartition et les lignes-guides du même ticket ne sont pas e
   ne change pas.
 - Les liens « héberge » entre applications et serveurs ne sont pas copiés.
 - Dupliquer ne modifie pas le contenu copié.
+
+### Aligner et répartir
+
+Le panneau « Propriétés » propose ces actions quand plusieurs nœuds ou zones sont sélectionnés. Les liens sont ignorés.
+
+- **Aligner** (dès deux éléments) : à gauche, au centre, à droite, en haut, au milieu, en bas, par rapport à
+  l'encombrement de la sélection.
+- Deux nœuds ne se recouvrent jamais après un alignement : celui qui passerait sur un autre, sélectionné ou non, est
+  décalé dans l'autre sens, à 32 px.
+- **Répartir** (dès trois éléments) : écarts égaux, horizontalement ou verticalement, sans changer cet encombrement.
+- Chaque action s'annule en une étape. Le résultat peut sortir de la grille de 16 px.
+- Déplacer une zone ne déplace pas son contenu, sauf s'il est aussi sélectionné.
+
+### Lignes-guides
+
+Pendant un déplacement à la souris, une ligne apparaît quand un bord ou le milieu de l'élément (ou du groupe) s'aligne
+avec un autre élément. En dessous de 8 px d'écart, l'élément se cale sur la ligne. Rien ne s'affiche au clavier.
 
 ### Raccourcis
 
@@ -50,7 +66,10 @@ barre d'outils ouvre la même fenêtre d'aide.
 
 - `packages/presenters/src/editor/editor-clipboard.ts` : choix des éléments, nouveaux identifiants, décalage. Une seule
   instance, créée par `AppViewModel`, est partagée par les éditeurs successifs.
-- `EditorViewModel` : `copySelection`, `cutSelection`, `paste`, `duplicateSelection`, `selectAll`, `moveElements`.
+- `EditorViewModel` : `copySelection`, `cutSelection`, `paste`, `duplicateSelection`, `selectAll`, `moveElements`,
+  `alignSelection`, `distributeSelection`, `snapMoves`.
+- `packages/presenters/src/editor/editor-arrange.ts` : alignement, répartition, lignes-guides, et `NODE_SIZE`, la taille
+  d'un nœud, reprise par le canevas.
 - `packages/ui-react/src/editor/shortcuts.ts` : liste unique des raccourcis, lue par le clavier et par la fenêtre d'aide
   (`shortcuts-help.tsx`). Pour ajouter un raccourci, compléter cette liste et `messages.shortcuts.actions`.
 - `diagram-canvas.tsx` : le cadre est activé par `selectionOnDrag` pendant l'appui sur Maj, et non par `selectionKeyCode`
@@ -58,5 +77,6 @@ barre d'outils ouvre la même fenêtre d'aide.
 
 ## Tests
 
-- Unitaires : `editor-clipboard.test.ts` (presenters), `shortcuts.test.tsx` (ui-react).
-- De bout en bout : `e2e/web/editor-shortcuts.spec.ts` ; `e2e/desktop/editor.spec.ts` pour la copie d'un projet à l'autre.
+- Unitaires : `editor-clipboard.test.ts` et `editor-arrange.test.ts` (presenters), `shortcuts.test.tsx` (ui-react).
+- De bout en bout : `e2e/web/editor-shortcuts.spec.ts` ; `e2e/desktop/editor.spec.ts` pour la copie d'un projet à
+  l'autre et l'alignement.

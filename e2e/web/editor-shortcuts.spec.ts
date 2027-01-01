@@ -148,6 +148,98 @@ test('le cadre de sélection prend les éléments, qui se déplacent et se suppr
   await expect(editor.networkNodes).toHaveCount(3);
 });
 
+test('aligne et répartit la sélection, chaque action en une étape', async ({ page }) => {
+  const editor = new EditorPage(page);
+  const names = ['A', 'B', 'C', 'D', 'E'];
+  const xs = async () => {
+    const positions = await editor.nodePositions();
+    return names.map((name) => positions[name]?.x ?? Number.NaN);
+  };
+  // Décalages irréguliers, au clavier.
+  for (const [index, name] of names.entries()) {
+    await editor.addNode('Serveur', name);
+    await editor.node(name).focus();
+    for (let step = 0; step < index * index; step++) await page.keyboard.press('ArrowRight');
+  }
+  const before = await xs();
+  const gaps = (values: number[]) => values.slice(1).map((x, i) => x - (values[i] ?? 0));
+  expect(new Set(gaps(before)).size).toBeGreaterThan(1);
+
+  await page.keyboard.press('Control+a');
+  await editor.properties.getByRole('button', { name: 'Répartir horizontalement' }).click();
+  await expect.poll(async () => new Set(gaps(await xs())).size).toBe(1);
+  await page.keyboard.press('Control+z');
+  await expect.poll(xs).toEqual(before);
+
+  await editor.properties.getByRole('button', { name: 'Aligner à gauche' }).click();
+  await expect.poll(async () => new Set(await xs())).toEqual(new Set([Math.min(...before)]));
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  await page.keyboard.press('Control+z');
+  await expect.poll(xs).toEqual(before);
+});
+
+test('centrer des éléments côte à côte ne cache aucun élément', async ({ page }) => {
+  const editor = new EditorPage(page);
+  for (const name of ['A', 'B', 'C']) await editor.addNode('Serveur', name);
+  await editor.node('A').focus();
+  await page.keyboard.press('Control+a');
+  const action = (name: string) => editor.properties.getByRole('button', { name }).click();
+  const overlaps = async () => {
+    const all = Object.values(await editor.nodePositions());
+    return all.some((a, i) =>
+      all.slice(i + 1).some((b) => Math.abs(a.x - b.x) < 192 && Math.abs(a.y - b.y) < 64),
+    );
+  };
+  await action('Centrer verticalement');
+  await expect
+    .poll(async () => new Set(Object.values(await editor.nodePositions()).map((p) => p.y)).size)
+    .toBe(1);
+  expect(await overlaps()).toBe(false);
+  await action('Centrer horizontalement');
+  await expect
+    .poll(async () => new Set(Object.values(await editor.nodePositions()).map((p) => p.x)).size)
+    .toBe(1);
+  expect(await overlaps()).toBe(false);
+});
+
+test('les flèches déplacent la sélection, en une étape annulable', async ({ page }) => {
+  const editor = new EditorPage(page);
+  for (const name of ['A', 'B']) await editor.addNode('Serveur', name);
+  const before = await editor.nodePositions();
+  await editor.node('A').focus();
+  await page.keyboard.press('Control+a');
+  for (let step = 0; step < 3; step++) await page.keyboard.press('ArrowRight');
+  await expect
+    .poll(async () => {
+      const { A, B } = await editor.nodePositions();
+      return [(A?.x ?? 0) - (before['A']?.x ?? 0), (B?.x ?? 0) - (before['B']?.x ?? 0)];
+    })
+    .toEqual([48, 48]);
+  await editor.undoButton.click();
+  await expect.poll(() => editor.nodePositions()).toEqual(before);
+});
+
+test('les lignes-guides s’affichent pendant le déplacement seulement', async ({ page }) => {
+  const editor = new EditorPage(page);
+  for (const name of ['A', 'B']) await editor.addNode('Serveur', name);
+  const guides = editor.canvas.locator('.guides line');
+  const box = await editor.node('B').boundingBox();
+  if (!box) throw new Error('Nœud absent');
+  const start = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+  const before = await editor.nodePositions();
+  await page.mouse.move(start.x, start.y);
+  await page.mouse.down();
+  await page.mouse.move(start.x + 120, start.y + 40, { steps: 5 });
+  await expect(guides).toHaveCount(0);
+  await page.mouse.move(start.x, start.y + 48, { steps: 5 });
+  await expect(guides).toHaveCount(3);
+  await page.mouse.up();
+  await expect(guides).toHaveCount(0);
+  const after = await editor.nodePositions();
+  expect(after['B']?.x).toBe(before['A']?.x);
+  expect(after['B']?.y).not.toBe(before['B']?.y);
+});
+
 test('dans un champ de texte, les raccourcis n’agissent que sur le texte', async ({ page }) => {
   const editor = new EditorPage(page);
   await editor.addNode('Serveur', 'API interne');

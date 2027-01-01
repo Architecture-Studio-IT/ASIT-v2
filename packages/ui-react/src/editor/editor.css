@@ -430,3 +430,46 @@
 .editor .react-flow__nodesselection-rect {
   pointer-events: none;
 }
+.properties .arrange {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 34px));
+  gap: 4px;
+  margin-bottom: 16px;
+}
+.editor .arrange button {
+  justify-content: center;
+  padding: 7px 0;
+  color: inherit;
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+.editor .arrange button:enabled:hover {
+  color: var(--color-accent);
+  background: #eff6ff;
+  border-color: #acc6ed;
+}
+.editor .arrange button:disabled {
+  color: #697383;
+  cursor: default;
+}
+.arrange svg {
+  width: 18px;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 2;
+}
+.guides {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 1px;
+  height: 1px;
+  overflow: visible;
+  pointer-events: none;
+}
+.guides line {
+  stroke: #c026d3;
+  stroke-width: 1.5;
+  vector-effect: non-scaling-stroke;
+}

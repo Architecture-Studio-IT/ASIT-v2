@@ -30,6 +30,15 @@ import {
 import type { Scheduler } from '../core/scheduler';
 import { ViewModel } from '../core/view-model';
 import {
+  align,
+  distribute,
+  snapToGuides,
+  type Alignment,
+  type Axis,
+  type Guide,
+  type Moves,
+} from './editor-arrange';
+import {
   cloneElements,
   COPY_OFFSET,
   EditorClipboard,
@@ -63,6 +72,10 @@ export interface EditorSnapshot extends Pick<Diagram, 'nodes' | 'links' | 'zones
   readonly pasteRefused: boolean;
   readonly activeView: DiagramView;
   readonly selection: readonly string[];
+  /** Au moins deux nœuds ou zones sélectionnés. */
+  readonly canAlign: boolean;
+  /** Au moins trois nœuds ou zones sélectionnés. */
+  readonly canDistribute: boolean;
   readonly palette: readonly NodeType[];
   readonly selectedNode?: DiagramNode | undefined;
   readonly fields: readonly ('ip' | 'technology' | 'model')[];
@@ -168,6 +181,7 @@ function snapshot(
   const { nodes, links, zones } = project[activeView];
   const selectedNode =
     selection.length === 1 ? nodes.find((n) => n.id === selection[0]) : undefined;
+  const arrangeable = [...nodes, ...zones].filter(({ id }) => selection.includes(id)).length;
   const hosts: Record<string, string[]> = {};
   for (const { applicationId, serverId } of project.hosting)
     (hosts[serverId] ??= []).push(applicationId);
@@ -201,6 +215,8 @@ function snapshot(
     servers: project.network.nodes.filter((node) => node.type === 'server'),
     applications: project.functional.nodes.filter((node) => node.type === 'application'),
     selection,
+    canAlign: arrangeable >= 2,
+    canDistribute: arrangeable >= 3,
     palette: nodeTypesOf(activeView),
     canUndo: history.canUndo,
     canRedo: history.canRedo,
@@ -305,7 +321,7 @@ export class EditorViewModel extends ViewModel<EditorSnapshot> {
    * Déplace ensemble des nœuds (position du centre) et des zones (coin supérieur gauche), en une seule étape
    * annulable. Des déplacements successifs des mêmes éléments restent une seule étape.
    */
-  moveElements(moves: Readonly<Record<string, Point>>): void {
+  moveElements(moves: Moves): void {
     const { nodes, zones } = this.getSnapshot();
     if (![...nodes, ...zones].some(({ id }) => moves[id])) {
       this.#history.endMove();
@@ -331,6 +347,23 @@ export class EditorViewModel extends ViewModel<EditorSnapshot> {
       { nodes: movedNodes, zones: withZoneParents(movedZones) },
       Object.keys(moves).sort().join(' '),
     );
+  }
+
+  /** Ajuste un déplacement en cours sur les éléments voisins, sans modifier le projet. */
+  snapMoves(moves: Moves): { readonly moves: Moves; readonly guides: readonly Guide[] } {
+    return snapToGuides(this.getSnapshot(), moves);
+  }
+
+  /** Aligne les nœuds et zones sélectionnés, en une étape annulable. */
+  alignSelection(alignment: Alignment): void {
+    const state = this.getSnapshot();
+    this.#arrange(align(state, state.selection, alignment));
+  }
+
+  /** Répartit à écarts égaux les nœuds et zones sélectionnés, en une étape annulable. */
+  distributeSelection(axis: Axis): void {
+    const state = this.getSnapshot();
+    this.#arrange(distribute(state, state.selection, axis));
   }
 
   /** Place le point de départ (`source`) ou d'arrivée (`target`) des liens sur le contour du nœud. */
@@ -672,6 +705,12 @@ export class EditorViewModel extends ViewModel<EditorSnapshot> {
     const diagram = { ...project[activeView], ...changes };
     this.#history.commit({ ...project, [activeView]: diagram }, movingId);
     this.#changed(activeView, selection);
+  }
+
+  #arrange(moves: Moves): void {
+    this.#history.endMove();
+    this.moveElements(moves);
+    this.#history.endMove();
   }
 
   /** Ajoute des éléments à la vue active en une étape et les sélectionne. */

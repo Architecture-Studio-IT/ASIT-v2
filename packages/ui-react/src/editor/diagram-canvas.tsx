@@ -1,4 +1,4 @@
-import type { EditorSnapshot, EditorViewModel } from '@asit/presenters';
+import { NODE_SIZE, type EditorSnapshot, type EditorViewModel, type Guide } from '@asit/presenters';
 import {
   Background,
   Controls,
@@ -7,6 +7,7 @@ import {
   MiniMap,
   ReactFlow,
   ReactFlowProvider,
+  ViewportPortal,
   getSmoothStepPath,
   useKeyPress,
   useReactFlow,
@@ -37,9 +38,8 @@ import { ZoneNode, type FlowZone, type Zone } from './zone-node';
 type Card = Node<{ node: DiagramNode }, 'card'>;
 type FlowNode = Card | FlowZone;
 const grid = 16;
-const width = 12 * grid;
-const height = 4 * grid;
-const size = { width, height };
+const size = NODE_SIZE;
+const { width, height } = size;
 // Relâché à moins de cette distance de son nœud, un point de connexion est déplacé au lieu de créer un lien.
 const anchorMargin = 24;
 
@@ -121,6 +121,25 @@ const fitViewOptions = { maxZoom: 1 };
 const minZoom = 0.1;
 // DEC-0050 : le modèle stocke le centre, React Flow déplace le coin supérieur gauche.
 const centerOf = ({ x, y }: XYPosition) => ({ x: x + width / 2, y: y + height / 2 });
+const cornerOf = ({ x, y }: XYPosition) => ({ x: x - width / 2, y: y - height / 2 });
+type Positions = Readonly<Record<string, XYPosition>>;
+
+/** Lignes-guides du déplacement en cours ; la même information est donnée par la position, d'où `aria-hidden`. */
+function Guides({ guides }: { guides: readonly Guide[] }) {
+  return (
+    <ViewportPortal>
+      <svg className="guides" aria-hidden="true">
+        {guides.map(({ axis, at, from, to }) =>
+          axis === 'x' ? (
+            <line key={`x${at}`} x1={at} x2={at} y1={from} y2={to} />
+          ) : (
+            <line key={`y${at}`} x1={from} x2={to} y1={at} y2={at} />
+          ),
+        )}
+      </svg>
+    </ViewportPortal>
+  );
+}
 // Ctrl (ou Cmd) et Maj ajoutent à la sélection ou en retirent ; Maj + glisser sur le fond trace un cadre.
 const multiSelectionKeys = ['Control', 'Meta', 'Shift'];
 type Props = {
@@ -139,7 +158,7 @@ export function DiagramCanvas(props: Props) {
 function Workspace({ editor, state, shortcutsEnabled, onHelp }: Props) {
   const canvas = useRef<HTMLElement>(null);
   const { screenToFlowPosition, fitView } = useReactFlow();
-  const [drag, setDrag] = useState<Readonly<Record<string, XYPosition>>>({});
+  const [drag, setDrag] = useState<{ moves: Positions; guides: readonly Guide[] }>();
   const [resize, setResize] = useState<{ id: string; rect: Zone['rect'] }>();
   // Un projet rouvert (dont l'exemple) est cadré à l'ouverture ; un schéma vide garde la vue par défaut.
   const [fitOnOpen] = useState(() => state.nodes.length + state.zones.length > 0);
@@ -171,7 +190,7 @@ function Workspace({ editor, state, shortcutsEnabled, onHelp }: Props) {
       selected: state.selection.includes(zone.id),
       ariaLabel: zone.label,
       ariaRole: 'group',
-      position: drag[zone.id] ?? { x: rect.x, y: rect.y },
+      position: drag?.moves[zone.id] ?? { x: rect.x, y: rect.y },
       width: rect.width,
       height: rect.height,
       data: {
@@ -207,27 +226,22 @@ function Workspace({ editor, state, shortcutsEnabled, onHelp }: Props) {
     width,
     height,
     data: { node },
-    position: drag[node.id] ?? {
-      x: node.position.x - width / 2,
-      y: node.position.y - height / 2,
-    },
+    position: cornerOf(drag?.moves[node.id] ?? node.position),
     selected: state.selection.includes(node.id),
     ariaLabel: node.label,
     ariaRole: 'group',
   }));
-  function move(moved: readonly { id: string; position: XYPosition }[]) {
+  /** Positions de React Flow (coins) converties dans le repère du modèle. */
+  function movesOf(moved: readonly { id: string; position: XYPosition }[]): Positions {
     const isZone = (id: string) => state.zones.some((zone) => zone.id === id);
-    editor.moveElements(
-      Object.fromEntries(
-        moved.map(({ id, position }) => [id, isZone(id) ? position : centerOf(position)]),
-      ),
+    return Object.fromEntries(
+      moved.map(({ id, position }) => [id, isZone(id) ? position : centerOf(position)]),
     );
   }
-  const dragTo = (dragged: readonly FlowNode[]) =>
-    setDrag(Object.fromEntries(dragged.map(({ id, position }) => [id, position])));
   function drop(dragged: readonly FlowNode[]) {
-    setDrag({});
-    move(dragged);
+    setDrag(undefined);
+    // Un simple clic passe aussi par ici, sans déplacement : il ne doit rien ajuster.
+    if (drag) editor.moveElements(editor.snapMoves(movesOf(dragged)).moves);
   }
   /** Applique les changements de sélection de React Flow, qui ne transmet que les différences. */
   function applySelection(changes: Iterable<NodeChange<FlowNode> | EdgeChange<FlowLink>>) {
@@ -341,14 +355,14 @@ function Workspace({ editor, state, shortcutsEnabled, onHelp }: Props) {
           onNodesChange={(changeset) => {
             const changes = [...changeset];
             applySelection(changes);
-            // Déplacement au clavier ; un redimensionnement de zone passe par `moveZone`.
-            if (changes.some((change) => change.type === 'dimensions')) return;
+            // Déplacement au clavier seulement : la souris passe par `onNodeDragStop`, un redimensionnement par `moveZone`.
+            if (drag || changes.some((change) => change.type === 'dimensions')) return;
             const moved = changes.flatMap((change) =>
-              change.type === 'position' && change.position && change.dragging === undefined
+              change.type === 'position' && change.position && !change.dragging
                 ? [{ id: change.id, position: change.position }]
                 : [],
             );
-            if (moved.length) move(moved);
+            if (moved.length) editor.moveElements(movesOf(moved));
           }}
           // React Flow a déjà transmis la sélection : chaque glisser ouvre seulement une nouvelle étape annulable.
           onNodeDragStart={() => editor.select(editor.getSnapshot().selection)}
@@ -356,9 +370,10 @@ function Workspace({ editor, state, shortcutsEnabled, onHelp }: Props) {
             // Un simple clic dans une sélection multiple ne garde que l'élément cliqué.
             if (!event.ctrlKey && !event.metaKey && !event.shiftKey) editor.select([node.id]);
           }}
-          onNodeDrag={(_, _node, dragged) => dragTo(dragged)}
+          onNodeDrag={(_, _node, dragged) => setDrag(editor.snapMoves(movesOf(dragged)))}
           onNodeDragStop={(_, _node, dragged) => drop(dragged)}
         >
+          {drag && <Guides guides={drag.guides} />}
           <Background gap={grid} size={1.2} />
           <Controls showInteractive={false} />
           <MiniMap pannable zoomable nodeColor="var(--color-accent)" position="bottom-right" />

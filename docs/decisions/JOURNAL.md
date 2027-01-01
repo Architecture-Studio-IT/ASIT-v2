@@ -588,3 +588,12 @@ Ce fichier est la mémoire des décisions du projet. Il est lu par tous les agen
 - Décision : le contenu copié reste en mémoire dans `EditorClipboard` (`presenters`), partagé par les éditeurs successifs d'une même application. Le collage est limité à la vue d'origine, car les types de nœuds et de zones diffèrent. Les liens « héberge » ne sont pas copiés. Les raccourcis sont déclarés dans une seule liste de `ui-react`, lue par le clavier et par la fenêtre d'aide ; ils sont comparés à `KeyboardEvent.key` (le caractère produit), pour suivre la disposition du clavier.
 - Alternatives écartées : le presse-papiers du système (permissions du navigateur, contenu externe à valider, schéma exposé aux autres logiciels) ; convertir les types d'une vue à l'autre (sens perdu) ; les raccourcis dans le menu Electron (deux listes, comportement différent du web).
 - Conséquences : pas de copie entre deux onglets ou deux fenêtres, ni après un redémarrage. Passer au presse-papiers du système demanderait un port et une nouvelle décision.
+
+## DEC-0064 — Alignement, répartition et lignes-guides calculés dans le view-model
+- Date : 2027-01-01
+- Statut : Active
+- Ticket : #76
+- Contexte : aligner et répartir demande la taille des éléments, or le modèle ne stocke que le centre des nœuds (DEC-0050) et la grille de 16 px ne permet pas toujours des écarts égaux.
+- Décision : le calcul est fait dans `presenters`, sans React, avec une taille de nœud fixe (`NODE_SIZE`, 192 × 64) que le canevas reprend. L'exactitude passe avant la grille : un alignement ou une répartition peut placer un élément hors des pas de 16 px. Les lignes-guides attirent l'élément déplacé à moins de 8 px, la moitié du pas, pour que tout alignement reste atteignable à la souris. L'alignement décale les nœuds qui se superposeraient : un nœud caché sous un autre passe pour supprimé.
+- Alternatives écartées : arrondir à la grille (écarts inégaux) ; lire les tailles dans React Flow (règle non testable sans interface) ; une bibliothèque de lignes-guides (dépendance pour un calcul court).
+- Conséquences : si les cartes changent un jour de taille, `NODE_SIZE` doit suivre ou devenir propre à chaque nœud.
